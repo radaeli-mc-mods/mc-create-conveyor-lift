@@ -36,11 +36,12 @@ public final class ConveyorLiftRegistry {
 
     public static final DeferredBlock<ConveyorLiftBlock> CONVEYOR_LIFT_BLOCK = BLOCKS.register(
             "conveyor_lift",
-            () -> new ConveyorLiftBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.METAL)
-                    .sound(SoundType.NETHERITE_BLOCK)
-                    .strength(1.5f, 6.0f)
-                    .noOcclusion())
+            () -> new ConveyorLiftBlock(liftProperties())
+    );
+
+    public static final DeferredBlock<EnclosedConveyorLiftBlock> ENCLOSED_CONVEYOR_LIFT_BLOCK = BLOCKS.register(
+            "enclosed_conveyor_lift",
+            () -> new EnclosedConveyorLiftBlock(liftProperties())
     );
 
     public static final DeferredItem<ConveyorLiftItem> CONVEYOR_LIFT_ITEM = ITEMS.register(
@@ -48,12 +49,18 @@ public final class ConveyorLiftRegistry {
             () -> new ConveyorLiftItem(CONVEYOR_LIFT_BLOCK.get(), new Item.Properties())
     );
 
+    public static final DeferredItem<ConveyorLiftItem> ENCLOSED_CONVEYOR_LIFT_ITEM = ITEMS.register(
+            "enclosed_conveyor_lift",
+            () -> new ConveyorLiftItem(ENCLOSED_CONVEYOR_LIFT_BLOCK.get(), new Item.Properties())
+    );
+
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ConveyorLiftBlockEntity>> CONVEYOR_LIFT_BE =
             BLOCK_ENTITIES.register(
                     "conveyor_lift",
                     () -> BlockEntityType.Builder.of(
                             (pos, state) -> new ConveyorLiftBlockEntity(ConveyorLiftRegistry.CONVEYOR_LIFT_BE.get(), pos, state),
-                            CONVEYOR_LIFT_BLOCK.get()
+                            CONVEYOR_LIFT_BLOCK.get(),
+                            ENCLOSED_CONVEYOR_LIFT_BLOCK.get()
                     ).build(null)
             );
 
@@ -74,11 +81,22 @@ public final class ConveyorLiftRegistry {
             () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.create_conveyor_lift"))
                     .icon(() -> new ItemStack(CONVEYOR_LIFT_ITEM.get()))
-                    .displayItems((params, output) -> output.accept(CONVEYOR_LIFT_ITEM.get()))
+                    .displayItems((params, output) -> {
+                        output.accept(CONVEYOR_LIFT_ITEM.get());
+                        output.accept(ENCLOSED_CONVEYOR_LIFT_ITEM.get());
+                    })
                     .build()
     );
 
     private ConveyorLiftRegistry() {
+    }
+
+    private static BlockBehaviour.Properties liftProperties() {
+        return BlockBehaviour.Properties.of()
+                .mapColor(MapColor.METAL)
+                .sound(SoundType.NETHERITE_BLOCK)
+                .strength(1.5f, 6.0f)
+                .noOcclusion();
     }
 
     public static void register(IEventBus modBus) {

@@ -24,7 +24,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.Capabilities;
 
 public class ConveyorLiftItem extends BlockItem {
-    public ConveyorLiftItem(Block block, Properties properties) {
+    public ConveyorLiftItem(ConveyorLiftBlock block, Properties properties) {
         super(block, properties);
     }
 
@@ -118,7 +118,7 @@ public class ConveyorLiftItem extends BlockItem {
         Direction topFacing = span.placedUpward() ? portFacing : startFacing;
 
         if (!level.isClientSide) {
-            placeLift(level, bottomPos, span.height(), bottomFacing, topFacing);
+            placeLift((ConveyorLiftBlock) getBlock(), level, bottomPos, span.height(), bottomFacing, topFacing);
             clearPendingStart(stack);
             if (player == null || !player.isCreative()) {
                 stack.shrink(1);
@@ -137,29 +137,10 @@ public class ConveyorLiftItem extends BlockItem {
         return true;
     }
 
-    public static void placeLift(Level level, BlockPos bottomPos, int height, Direction bottomFacing, Direction topFacing) {
-        BlockState base = ConveyorLiftRegistry.CONVEYOR_LIFT_BLOCK.get().defaultBlockState()
-                .setValue(ConveyorLiftBlock.WINDOW, true)
-                .setValue(LiftBlockProperties.CASING, LiftBlockProperties.Casing.NONE);
-
+    public static void placeLift(ConveyorLiftBlock block, Level level, BlockPos bottomPos, int height,
+                                 Direction bottomFacing, Direction topFacing) {
         for (int i = 0; i < height; i++) {
-            BlockPos segPos = bottomPos.above(i);
-            LiftBlockProperties.Part part;
-            Direction segFacing;
-            if (i == 0) {
-                part = LiftBlockProperties.Part.BOTTOM;
-                segFacing = bottomFacing;
-            } else if (i == height - 1) {
-                part = LiftBlockProperties.Part.TOP;
-                segFacing = topFacing;
-            } else {
-                part = LiftBlockProperties.Part.MIDDLE;
-                segFacing = bottomFacing;
-            }
-            BlockState segState = base
-                    .setValue(LiftBlockProperties.PART, part)
-                    .setValue(ConveyorLiftBlock.FACING, segFacing);
-            level.setBlock(segPos, segState, Block.UPDATE_ALL);
+            level.setBlock(bottomPos.above(i), block.segmentState(i, height, bottomFacing, topFacing), Block.UPDATE_ALL);
         }
         ConveyorLiftBlock.initLift(level, bottomPos, height);
     }

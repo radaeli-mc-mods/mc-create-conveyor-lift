@@ -4,6 +4,7 @@ import com.radaeli.createconveyorlift.CreateConveyorLiftCommon;
 import com.radaeli.createconveyorlift.shared1201.ConveyorLiftBlock1201;
 import com.radaeli.createconveyorlift.shared1201.ConveyorLiftBlockEntity1201;
 import com.radaeli.createconveyorlift.shared1201.ConveyorLiftItem1201;
+import com.radaeli.createconveyorlift.shared1201.EnclosedConveyorLiftBlock1201;
 import com.radaeli.createconveyorlift.shared1201.LiftPlatform1201;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -37,11 +38,12 @@ public final class ConveyorLiftRegistryForge {
 
     public static final RegistryObject<ConveyorLiftBlock1201> CONVEYOR_LIFT_BLOCK = BLOCKS.register(
             "conveyor_lift",
-            () -> new ConveyorLiftBlock1201(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.METAL)
-                    .sound(SoundType.NETHERITE_BLOCK)
-                    .strength(1.5f, 6.0f)
-                    .noOcclusion())
+            () -> new ConveyorLiftBlock1201(liftProperties())
+    );
+
+    public static final RegistryObject<EnclosedConveyorLiftBlock1201> ENCLOSED_CONVEYOR_LIFT_BLOCK = BLOCKS.register(
+            "enclosed_conveyor_lift",
+            () -> new EnclosedConveyorLiftBlock1201(liftProperties())
     );
 
     public static final RegistryObject<ConveyorLiftItem1201> CONVEYOR_LIFT_ITEM = ITEMS.register(
@@ -49,12 +51,18 @@ public final class ConveyorLiftRegistryForge {
             () -> new ConveyorLiftItem1201(CONVEYOR_LIFT_BLOCK.get(), new Item.Properties())
     );
 
+    public static final RegistryObject<ConveyorLiftItem1201> ENCLOSED_CONVEYOR_LIFT_ITEM = ITEMS.register(
+            "enclosed_conveyor_lift",
+            () -> new ConveyorLiftItem1201(ENCLOSED_CONVEYOR_LIFT_BLOCK.get(), new Item.Properties())
+    );
+
     public static final RegistryObject<BlockEntityType<ConveyorLiftBlockEntity1201>> CONVEYOR_LIFT_BE =
             BLOCK_ENTITIES.register(
                     "conveyor_lift",
                     () -> BlockEntityType.Builder.<ConveyorLiftBlockEntity1201>of(
                             (pos, state) -> new ConveyorLiftForgeBlockEntity(ConveyorLiftRegistryForge.CONVEYOR_LIFT_BE.get(), pos, state),
-                            CONVEYOR_LIFT_BLOCK.get()
+                            CONVEYOR_LIFT_BLOCK.get(),
+                            ENCLOSED_CONVEYOR_LIFT_BLOCK.get()
                     ).build(null)
             );
 
@@ -63,11 +71,22 @@ public final class ConveyorLiftRegistryForge {
             () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.create_conveyor_lift"))
                     .icon(() -> new ItemStack(CONVEYOR_LIFT_ITEM.get()))
-                    .displayItems((params, output) -> output.accept(CONVEYOR_LIFT_ITEM.get()))
+                    .displayItems((params, output) -> {
+                        output.accept(CONVEYOR_LIFT_ITEM.get());
+                        output.accept(ENCLOSED_CONVEYOR_LIFT_ITEM.get());
+                    })
                     .build()
     );
 
     private ConveyorLiftRegistryForge() {
+    }
+
+    private static BlockBehaviour.Properties liftProperties() {
+        return BlockBehaviour.Properties.of()
+                .mapColor(MapColor.METAL)
+                .sound(SoundType.NETHERITE_BLOCK)
+                .strength(1.5f, 6.0f)
+                .noOcclusion();
     }
 
     public static void register(IEventBus modBus) {
@@ -79,6 +98,11 @@ public final class ConveyorLiftRegistryForge {
             @Override
             public ConveyorLiftBlock1201 block() {
                 return CONVEYOR_LIFT_BLOCK.get();
+            }
+
+            @Override
+            public EnclosedConveyorLiftBlock1201 enclosedBlock() {
+                return ENCLOSED_CONVEYOR_LIFT_BLOCK.get();
             }
 
             @Override

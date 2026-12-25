@@ -18,7 +18,8 @@ public final class CreateConveyorLiftFabricClient implements ClientModInitialize
     public void onInitializeClient() {
         CreateConveyorLiftCommon.LOGGER.debug("Initializing {} client (Fabric 1.20.1)", CreateConveyorLiftCommon.MOD_NAME);
         ConveyorLiftPartials1201.init();
-        BlockRenderLayerMap.INSTANCE.putBlock(ConveyorLiftRegistryFabric.CONVEYOR_LIFT_BLOCK, RenderType.cutout());
+        BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.cutout(),
+                ConveyorLiftRegistryFabric.CONVEYOR_LIFT_BLOCK, ConveyorLiftRegistryFabric.ENCLOSED_CONVEYOR_LIFT_BLOCK);
         BlockEntityRenderers.register(ConveyorLiftRegistryFabric.CONVEYOR_LIFT_BE, ConveyorLiftRenderer1201::new);
         SimpleBlockEntityVisualizer.builder(ConveyorLiftRegistryFabric.CONVEYOR_LIFT_BE)
                 .factory(ConveyorLiftVisual1201::new)

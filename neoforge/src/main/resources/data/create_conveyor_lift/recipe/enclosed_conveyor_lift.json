@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    { "item": "create_conveyor_lift:conveyor_lift" },
+    { "item": "create:iron_sheet" },
+    { "item": "create:iron_sheet" }
+  ],
+  "result": {
+    "id": "create_conveyor_lift:enclosed_conveyor_lift",
+    "count": 1
+  }
+}

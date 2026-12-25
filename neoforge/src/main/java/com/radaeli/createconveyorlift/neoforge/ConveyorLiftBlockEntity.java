@@ -117,6 +117,17 @@ public class ConveyorLiftBlockEntity extends KineticBlockEntity {
         return Direction.NORTH;
     }
 
+    /** Facing of either mouth of the lift, for its controller. */
+    public Direction getPortFacing(boolean bottomPort) {
+        if (!bottomPort && level != null) {
+            BlockState top = level.getBlockState(worldPosition.above(getLiftHeight() - 1));
+            if (top.getBlock() instanceof ConveyorLiftBlock) {
+                return top.getValue(ConveyorLiftBlock.FACING);
+            }
+        }
+        return getPortFacing();
+    }
+
     public ConveyorLiftInventory getInventory() {
         if (!isController()) {
             ConveyorLiftBlockEntity ctrl = getControllerBE();
@@ -246,8 +257,7 @@ public class ConveyorLiftBlockEntity extends KineticBlockEntity {
     }
 
     private Vec3 getWorldPositionOf(TransportedItemStack transported) {
-        BlockPos base = getControllerPos();
-        return new Vec3(base.getX() + 0.5, base.getY() + transported.beltPosition, base.getZ() + 0.5);
+        return Vec3.atLowerCornerOf(getControllerPos()).add(getInventory().cargoPosition(transported, 1.0f));
     }
 
     // --- Kinetic propagation ---
@@ -311,10 +321,11 @@ public class ConveyorLiftBlockEntity extends KineticBlockEntity {
 
     @Override
     protected AABB createRenderBoundingBox() {
-        if (!isController()) {
-            return super.createRenderBoundingBox();
+        AABB box = super.createRenderBoundingBox();
+        if (isController()) {
+            box = box.expandTowards(0, getLiftHeight() - 1, 0);
         }
-        return new AABB(worldPosition).expandTowards(0, getLiftHeight(), 0).inflate(0.5);
+        return isPort() ? box.inflate(1.0) : box;
     }
 
     @Override

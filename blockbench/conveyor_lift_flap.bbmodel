@@ -1,0 +1,128 @@
+{
+  "meta": {
+    "format_version": "4.10",
+    "model_format": "java_block",
+    "box_uv": false
+  },
+  "name": "conveyor_lift_flap",
+  "ambientocclusion": true,
+  "resolution": {
+    "width": 32,
+    "height": 32
+  },
+  "elements": [
+    {
+      "name": "flap",
+      "type": "cube",
+      "uuid": "a9551f73-8b2c-5aa8-8c62-f26254236667",
+      "from": [
+        2,
+        15,
+        -1
+      ],
+      "to": [
+        5,
+        23,
+        -0.5
+      ],
+      "origin": [
+        8,
+        23,
+        -0.75
+      ],
+      "autouv": 0,
+      "color": 0,
+      "faces": {
+        "north": {
+          "uv": [
+            26,
+            0,
+            29,
+            8
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            29,
+            0,
+            29.5,
+            8
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            26,
+            0,
+            29,
+            8
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            29,
+            0,
+            29.5,
+            8
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            0,
+            4,
+            3,
+            4.5
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            0,
+            4,
+            3,
+            4.5
+          ],
+          "texture": 0
+        }
+      }
+    }
+  ],
+  "outliner": [
+    {
+      "name": "conveyor_lift_flap",
+      "uuid": "8202cf09-3eab-5e7b-a5b2-3b6a3d561a40",
+      "origin": [
+        8,
+        23,
+        -0.75
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "isOpen": true,
+      "children": [
+        "a9551f73-8b2c-5aa8-8c62-f26254236667"
+      ]
+    }
+  ],
+  "textures": [
+    {
+      "name": "conveyor_lift_flap.png",
+      "id": "0",
+      "uuid": "fe619454-0497-5fdf-92ef-10655c4a314c",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAB00lEQVR42u2Sz2vUQBiGn7BZJQmNUcvqrgUPlboKRfAX/g2eBFH8c7wXL6JnL4I96EFBQUFBTwsWwUJt2BI1uyW0S2jXjTuB3XTjKbNZ05YWD17mucw3HzO873zvaA8WFtKNIGAvet0utuPw5t172TMNs3Du8vwFenEs9zPVqrwP0PiyTBzHRJGgUjnJ0oubbK4FlEql0v1OGNIJQwZJgtv8TqqltNbXGSQJm2HIz1aAiEVBXMSCYTJkmAxxThzHNgx+tAKiqM/2r206YcixqSkA9KNlRjspo9EOtVqFxleNu7fOoJ+fr3P73p3Ci05XTvH44SOeLS5q167eSPPiIhaYhjlhxjYMXM+nPnsW1/MRYiDr61cu4bXb8qxlWbieT/ncE00vJxqvnj4vGqjVKCdaoZ+JZ6s04DiAL00AuJ4vY7Asi9/ROKKPnz5oAPrL129ls9n8pu32D6anHVrtcQRZHHkTWda7YTsOG1tbct/v92Wt7yU68WoxKIw/Ly5iIT9gNvZ83et2J0Tz6ByQv3PPmzANk5lqFdswsB2H+uz4XhZHHsuyDm9gZWV530l9Xmrse39u7mKa1aura4czYJpH+FcOErVCoVAoFAqFQqH4L/wBmdnS6GL9GqAAAAAASUVORK5CYII=",
+      "width": 32,
+      "height": 32,
+      "uv_width": 32,
+      "uv_height": 32,
+      "particle": true,
+      "mode": "bitmap",
+      "saved": false
+    }
+  ]
+}

@@ -1,0 +1,353 @@
+"""Review scenes for the Model Preview Studio.
+
+Scenes place the exported Java models next to real Create models read from the Gradle cache, so
+docking and clearances are checked against the same geometry the game uses. They land in build/,
+which Git ignores, because they embed Create textures. Only the manifest is kept.
+"""
+from __future__ import annotations
+
+import base64
+import json
+import math
+import zipfile
+from pathlib import Path
+
+import circuit
+
+ROOT = Path(__file__).resolve().parents[2]
+ASSETS = ROOT / 'common/src/main/resources/assets'
+OUT = ROOT / 'build/model-preview'
+MANIFEST = ROOT / 'docs/model-preview/manifest.json'
+LIFT = 'create_conveyor_lift:block/conveyor_lift/'
+YAW = {'north': 0, 'east': 90, 'south': 180, 'west': 270}
+STEP = {'north': (0, 0, -1), 'east': (1, 0, 0), 'south': (0, 0, 1), 'west': (-1, 0, 0)}
+EMPTY_PNG = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==')
+
+
+def create_jar():
+    cache = Path.home() / '.gradle/caches/modules-2/files-2.1/com.simibubi.create/create-1.21.1'
+    jars = sorted(cache.glob('6.0.10-280/*/*-slim.jar')) or sorted(cache.glob('6.0.10-280/*/*.jar'))
+    if not jars:
+        raise SystemExit('Create 6.0.10-280 is not in the Gradle cache. Run a NeoForge build first.')
+    return zipfile.ZipFile(jars[0])
+
+
+class Library:
+    def __init__(self):
+        # The jar holds no vanilla models. A full cube is the only one the cargo needs.
+        cube = {'elements': [{'from': [0, 0, 0], 'to': [16, 16, 16], 'faces': {
+            side: {'uv': [0, 0, 16, 16], 'texture': '#all'} for side in ('north', 'east', 'south', 'west', 'up', 'down')}}]}
+        self.jar, self.models = create_jar(), {'minecraft:block/cube_all': cube, 'block/cube_all': cube}
+
+    def read(self, rid, kind, ext):
+        ns, path = rid.split(':') if ':' in rid else ('minecraft', rid)
+        rel = f'{ns}/{kind}/{path}{ext}'
+        local = ASSETS / rel
+        if local.is_file():
+            return local.read_bytes()
+        try:
+            return self.jar.read('assets/' + rel)
+        except KeyError:
+            return None
+
+    def model(self, rid):
+        if rid not in self.models:
+            raw = self.read(rid, 'models', '.json')
+            data = json.loads(raw) if raw else {}
+            if data.get('parent'):
+                base = self.model(data['parent'])
+                data = {**base, **data, 'textures': {**base.get('textures', {}), **data.get('textures', {})}}
+            self.models[rid] = data
+        return self.models[rid]
+
+
+class Scene:
+    """Blockbench-style scene. UVs stay in the 0..16 space of the source models."""
+
+    def __init__(self, lib):
+        self.lib, self.elements, self.outliner, self.textures = lib, [], [], {}
+
+    def texture(self, rid):
+        if rid not in self.textures:
+            png = self.lib.read(rid, 'textures', '.png') or EMPTY_PNG
+            self.textures[rid] = (len(self.textures), png)
+        return self.textures[rid][0]
+
+    def add(self, rid, at=(0, 0, 0), facing='north', scale=1, shift=(0, 0, 0), pitch=0, hinge=None, hide=(), yaw=None,
+            only=None):
+        """at: block position. shift: pixels, applied before the facing. pitch: degrees about the hinge."""
+        model = self.lib.model(rid)
+        if not model.get('elements'):
+            raise ValueError(f'no geometry in {rid}')
+        base = [16 * v for v in at]
+        ids = []
+
+        def place(p):
+            return [base[i] + shift[i] + 8 + (p[i] - 8) * scale if i != 1 else base[i] + shift[i] + p[i] * scale
+                    for i in range(3)]
+
+        for e in model['elements']:
+            name = e.get('name') or ''
+            if any(name.startswith(h) for h in hide) or (only and not name.startswith(only)):
+                continue
+            uid = f'e{len(self.elements)}'
+            rot = e.get('rotation') or {}
+            rotation = [0, 0, 0]
+            if rot.get('angle'):
+                rotation['xyz'.index(rot['axis'])] = rot['angle']
+            faces = {}
+            for side, f in e['faces'].items():
+                ref = f['texture']
+                while ref.startswith('#'):
+                    ref = model['textures'][ref[1:]]
+                faces[side] = {'uv': f['uv'], 'texture': self.texture(ref), 'rotation': f.get('rotation', 0)}
+            self.elements.append({
+                'name': name, 'uuid': uid, 'from': place(e['from']), 'to': place(e['to']),
+                'origin': place(rot.get('origin', (8, 8, 8))), 'rotation': rotation, 'faces': faces})
+            ids.append(uid)
+        node = {'name': rid, 'origin': [0, 0, 0], 'rotation': [0, 0, 0], 'children': ids}
+        if pitch:
+            node = {'name': 'hinge', 'origin': place(hinge), 'rotation': [pitch, 0, 0], 'children': [node]}
+        turn = YAW[facing] if yaw is None else yaw
+        centre = [base[0] + 8, base[1] + 8, base[2] + 8]
+        self.outliner.append({'name': rid, 'origin': centre, 'rotation': [0, -turn, 0], 'children': [node]})
+        return self
+
+    # ---- lift parts
+    def tray(self, d, height, at=(0, 0, 0), facing='north', cargo=None, port=None):
+        """One tray at distance d (pixels) along the circuit, with cargo sliding out to `port` at the ends."""
+        y, z, angle = circuit.pose(d, height)
+        self.add(LIFT + 'shelf', at, facing, shift=(0, y - 8, z - 10.5), pitch=angle, hinge=(8, 8, 10.5))
+        if cargo:
+            self.cargo(cargo, y + circuit.SURFACE, at, facing, circuit.CARGO_Z - 8, circuit.slide(d, height), port or facing)
+        return self
+
+    def trays(self, height, phase=0, at=(0, 0, 0), facing='north', cargo=(), port=None):
+        """The whole circuit, phase trays along. cargo lists what the trays of the carrying run hold, from the bottom up."""
+        cargo = list(cargo)
+        for i in range(2 * height):
+            d = circuit.path(phase + i, height)
+            self.tray(d, height, at, facing, cargo.pop(0) if cargo and d <= 16 * (height - 1) else None, port)
+        return self
+
+    def cargo(self, kind, surface, at=(0, 0, 0), facing='north', dz=0, slide=0, port='north'):
+        """Rests on `surface`. slide moves it from its place in the block to the edge of the mouth."""
+        rid, scale = {'package': ('create:item/package/cardboard_12x12', .75),
+                      'low_package': ('create:item/package/cardboard_12x10', .75),
+                      'casing': ('create:block/andesite_casing', .25)}[kind]
+        front, out = STEP[facing], STEP[port]
+        shift = [(-front[i] * dz) * (1 - slide) + out[i] * 8 * slide for i in (0, 2)]
+        return self.add(rid, at, scale=scale, shift=(shift[0], surface, shift[1]), yaw=0)
+
+    def curtain(self, at, facing, angles=(0, 0, 0, 0)):
+        for i, angle in enumerate(angles):
+            self.add(LIFT + 'flap', at, facing, shift=(3 * i, 0, 0), pitch=angle, hinge=(8, circuit.FLAP_Y, circuit.FLAP_Z))
+        return self
+
+    def shafts(self, at, facing, length=1, side=None):
+        """Bearing stubs plus the neighbouring Create shaft on one side, west unless told otherwise."""
+        side = side or {'north': 'west', 'east': 'north', 'south': 'east', 'west': 'south'}[facing]
+        turn = {'south': 0, 'west': 90, 'north': 180, 'east': 270}
+        for s in (side, {'west': 'east', 'east': 'west', 'north': 'south', 'south': 'north'}[side]):
+            self.add(LIFT + 'shaft_stub', at, yaw=turn[s])
+        d = STEP[side]
+        for i in range(length):
+            pos = tuple(at[k] + d[k] * (i + 1) for k in range(3))
+            self.add('create:block/shaft_half', pos, yaw=turn[side])
+            self.add('create:block/shaft_half', pos, yaw=turn[side] + 180)
+        return self
+
+    def belt(self, at, facing, length=2, cargo=None):
+        """Belt that ends against the mouth of the lift at `at`, which faces `facing`."""
+        d = STEP[facing]
+        for i in range(1, length + 1):
+            pos = tuple(at[k] + d[k] * i for k in range(3))
+            part = 'end' if i == 1 else 'start' if i == length else 'middle'
+            self.add(f'create:block/belt/{part}', pos, facing)
+        if cargo:
+            pos = tuple(at[k] + d[k] * 2 for k in range(3))
+            self.cargo(cargo, 13, pos, facing)
+        return self
+
+    def lift(self, height, bottom='north', top='north', casing='default', style='open', windows=None, at=(0, 0, 0),
+             hide=(), shafts=('bottom', 'top'), curtains=((0,) * 4, (0,) * 4)):
+        """style: open or closed. windows: one flag per middle of a closed lift."""
+        tail = '' if casing == 'default' else '_' + casing
+        x, y, z = at
+        root = f'{LIFT}{style}/'
+        self.add(root + 'bottom' + tail, at, bottom, hide=hide)
+        for i in range(1, height - 1):
+            glass = '_window' if style == 'closed' and (windows or [True] * height)[i - 1] else ''
+            hood = '_hood' if style == 'closed' and i == 1 else ''
+            self.add(f'{root}middle{glass}{hood}{tail}', (x, y + i, z), bottom, hide=hide)
+        head = (x, y + height - 1, z)
+        if style == 'open':
+            self.add(root + 'top_track' + tail, head, bottom, hide=hide).add(root + 'top_port' + tail, head, top, hide=hide)
+        else:
+            hood = '_hood' if height == 2 else ''
+            self.add(root + 'top' + hood + tail, head, top, hide=hide)
+            if hood:
+                self.add(root + 'top_hood_walls' + tail, head, bottom, hide=hide)
+        self.curtain(at, bottom, curtains[0]).curtain(head, top, curtains[1])
+        if 'bottom' in shafts:
+            self.shafts(at, bottom)
+        elif shafts:
+            self.stubs(at, bottom)
+        if 'top' in shafts:
+            self.shafts(head, top, 0)
+        return self
+
+    def stubs(self, at, facing):
+        return self.shafts(at, facing, 0)
+
+    def fit(self):
+        """Scale and centre the scene on the fixed 466 px frame of the horns-browser profile."""
+        def turn(p, node):
+            q = [p[i] - node['origin'][i] for i in range(3)]
+            for axis, angle in enumerate(node['rotation']):
+                c, s = math.cos(math.radians(angle)), math.sin(math.radians(angle))
+                i, j = ((1, 2), (2, 0), (0, 1))[axis]
+                q[i], q[j] = q[i] * c - q[j] * s, q[i] * s + q[j] * c
+            return [q[i] + node['origin'][i] for i in range(3)]
+
+        boxes, points = {e['uuid']: e for e in self.elements}, []
+
+        def walk(node, chain):
+            for child in node['children']:
+                if isinstance(child, dict):
+                    walk(child, [child, *chain])
+                    continue
+                e = boxes[child]
+                for k in range(8):
+                    p = [e['to' if k >> i & 1 else 'from'][i] for i in range(3)]
+                    for n in (e, *chain):
+                        p = turn(p, n)
+                    points.append(p)
+
+        walk({'children': self.outliner}, [])
+        lo, hi = ([f(p[i] for p in points) for i in range(3)] for f in (min, max))
+        mid = [(a + b) / 2 for a, b in zip(lo, hi)]
+        a, b = math.radians(29), math.radians(21)
+        flat = [((p[0] - mid[0]) * math.cos(a) + (p[2] - mid[2]) * math.sin(a),
+                 ((p[0] - mid[0]) * math.sin(a) - (p[2] - mid[2]) * math.cos(a)) * math.sin(b)
+                 - (p[1] - mid[1]) * math.cos(b)) for p in points]
+        k = 11 / max(max(abs(v) for v in q) for q in flat)
+
+        def shrink(p):
+            return [8 + (p[i] - mid[i]) * k for i in range(3)]
+
+        def rescale(node):
+            node['origin'] = shrink(node['origin'])
+            for child in node['children']:
+                if isinstance(child, dict):
+                    rescale(child)
+        for e in self.elements:
+            e['from'], e['to'], e['origin'] = shrink(e['from']), shrink(e['to']), shrink(e['origin'])
+        for node in self.outliner:
+            rescale(node)
+
+    def save(self, name):
+        OUT.mkdir(parents=True, exist_ok=True)
+        self.fit()
+        path = OUT / f'{name}.bbmodel'
+        path.write_text(json.dumps({
+            'meta': {'format_version': '4.10', 'model_format': 'free'}, 'name': name,
+            'resolution': {'width': 16, 'height': 16}, 'elements': self.elements, 'outliner': self.outliner,
+            'textures': [{'name': rid, 'id': str(i), 'source': 'data:image/png;base64,' + base64.b64encode(png).decode()}
+                         for rid, (i, png) in self.textures.items()],
+        }), encoding='utf-8')
+        return path
+
+
+FLAP_IN = (-14, -8, -15, -11)     # the wave of FlapStuffs.flapAngle, frozen halfway
+FLAP_OUT = (28, 16, 30, 22)
+
+
+def build_scenes():
+    lib = Library()
+    topics = []
+
+    def topic(name, text):
+        topics.append({'name': name, 'text': text, 'previews': []})
+
+    def show(name, text, scene=None, file=None, model=None):
+        entry = {'name': name, 'text': text, 'profile': 'horns-browser'}
+        if scene is None:
+            scene, file = Scene(lib).add('create_conveyor_lift:' + model), model.replace('/', '_')
+        entry['model'] = '../../build/model-preview/' + scene.save(file).name
+        topics[-1]['previews'].append(entry)
+
+    def column(style, casing='default', windows=None, facing='north', height=4, phase=.3):
+        """A running lift with belts, seen from the front, or from behind when it faces south."""
+        out = {'north': 'south', 'south': 'north'}[facing]
+        s = Scene(lib).lift(height, facing, out, casing, style, windows)
+        s.belt((0, 0, 0), facing, 2, 'package').belt((0, height - 1, 0), out, 2, 'low_package')
+        return s.trays(height, phase, facing=facing, cargo=('package', None, 'casing'), port=out)
+
+    topic('01   Os três estados', 'O aberto é o item padrão. O fechado é outro item, e a Wrench alterna cada segmento entre vidro e parede.')
+    show('Aberto', 'Duas pistas, sem caixa em volta. Bandejas a 90° na frente.', column('open'), 'open_front')
+    show('Fechado com vidro', 'A cabine cobre a frente e um duto cobre a volta.', column('closed'), 'glass_front')
+    show('Fechado', 'Mesma estrutura com chapa no lugar do vidro.', column('closed', windows=[False, False]), 'closed_front')
+    show('Aberto, por trás', 'A volta é sempre dobrada, paralela à pista.', column('open', facing='south'), 'open_back')
+    show('Fechado com vidro, por trás', 'O rasgo no duto mostra as bandejas voltando.', column('closed', facing='south'), 'glass_back')
+    show('Fechado, por trás', 'O duto continua saliente, então a pista de volta segue legível.', column('closed', windows=[False, False], facing='south'), 'closed_back')
+
+    topic('02   Circuito das bandejas', 'Nenhuma bandeja nasce ou some: todas dão a volta. Subir e descer usam o mesmo caminho em sentidos opostos.')
+    for k in range(4):
+        show(f'Quadro {k + 1} de 4', 'Um passo completo do circuito.' if k == 0 else '',
+             Scene(lib).lift(3, 'north', 'south').trays(3, k / 4), f'loop_{k}')
+    travel, loop = 16, circuit.loop_length(2)
+    s = Scene(lib).add(LIFT + 'open/top_track', (0, 1, 0), 'south')
+    for k in range(4):
+        s.tray(travel + k * circuit.TOP_FOLD / 3, 2, facing='south')
+    show('Virada do topo', 'A mesma bandeja em quatro instantes: fecha enquanto rola para trás.', s, 'turn_top')
+    s = Scene(lib).add(LIFT + 'open/middle', facing='south')
+    for k in range(4):
+        s.tray(loop - k * circuit.BOTTOM_FOLD / 3, 2, facing='south')
+    show('Virada da base', 'Sem a base na frente. Abre tarde, para não encostar na carga da bandeja da frente.', s, 'turn_bottom')
+
+    topic('03   Cortina e carga', 'A cortina usa o movimento e o som dos Funnels do Create, e descansa sobre a carga parada na boca.')
+
+    def mouth(curtain, cargo=None, at_belt=None):
+        s = Scene(lib).lift(2, 'north', 'south', shafts=('bottom',), curtains=(curtain, (0,) * 4)).belt((0, 0, 0), 'north', 2, at_belt)
+        return s.cargo(cargo, 13, slide=1) if cargo else s
+    show('Em repouso', 'Quatro abas, como nos Funnels.', mouth((0,) * 4), 'curtain_rest')
+    show('Entrando', 'Empurrada para dentro.', mouth(FLAP_IN, at_belt='casing'), 'curtain_in')
+    show('Saindo', 'Empurrada para fora.', mouth(FLAP_OUT, at_belt='casing'), 'curtain_out')
+    show('Package na boca', 'A cortina fica apoiada nele até a bandeja passar.', mouth((-83,) * 4, 'package'), 'curtain_hold')
+    s = Scene(lib).add(LIFT + 'open/middle').tray(-4.5, 3).cargo('package', 8.5, dz=circuit.CARGO_Z - 8)
+    show('Package na bandeja', 'A base da caixa encosta nos roletes.', s, 'tray_package')
+    s = Scene(lib).add(LIFT + 'open/middle').tray(-4.5, 3).cargo('casing', 8.5, dz=circuit.CARGO_Z - 8)
+    show('Bloco na bandeja', 'Mesma altura dos itens em Belts e Depots.', s, 'tray_block')
+
+    topic('04   Casings', 'A geometria não muda: o casing só troca a textura, nos dois itens.')
+    for casing, label in (('andesite', 'Andesite'), ('brass', 'Brass')):
+        show(f'Aberto · {label}', '', column('open', casing), f'open_{casing}')
+        show(f'Fechado · {label}', 'Vidro embaixo, parede em cima.', column('closed', casing, [True, False]), f'closed_{casing}')
+        show(f'Fechado por trás · {label}', '', column('closed', casing, [True, False], 'south'), f'closed_{casing}_back')
+
+    topic('05   Encaixes', 'As pistas seguem a base. A boca do topo gira sozinha.')
+    for top, label in (('north', 'Topo a 0°'), ('east', 'Topo a 90°'), ('south', 'Topo a 180°')):
+        for style, title in (('open', 'aberto'), ('closed', 'fechado')):
+            s = Scene(lib).lift(3, 'north', top, style=style).belt((0, 0, 0), 'north', 2, 'package').belt((0, 2, 0), top, 2, 'package')
+            show(f'{label}, {title}', '', s.trays(3, .25), f'dock_{style}_{top}')
+    for style, title in (('open', 'aberto'), ('closed', 'fechado')):
+        s = Scene(lib).lift(2, 'north', 'south', style=style).belt((0, 0, 0), 'north', 2).belt((0, 1, 0), 'south', 2)
+        show(f'Dois blocos, {title}', 'Altura mínima.', s.trays(2, .25), f'dock_min_{style}')
+
+    topic('06   Itens e peças', 'Ícones do inventário e as peças que se movem.')
+    show('Conveyor Lift', 'As pistas e a bandeja identificam o aberto.', model='item/conveyor_lift')
+    show('Enclosed Conveyor Lift', 'Cabine, vidro e tampa.', model='item/enclosed_conveyor_lift')
+    show('Bandeja', 'Roletes, braços e pinos que correm nas guias.', model='block/conveyor_lift/shelf')
+
+    MANIFEST.parent.mkdir(parents=True, exist_ok=True)
+    MANIFEST.write_text(json.dumps({
+        'title': 'Create: Conveyor Lift',
+        'description': 'Revisão visual · Pistas abertas, bandejas em circuito e versão fechada',
+        'topics': [{**t, 'previews': [{k: v for k, v in p.items() if v} for p in t['previews']]} for t in topics],
+    }, indent=2, ensure_ascii=False) + '\n', encoding='utf-8', newline='\n')
+    print('scenes:', sum(len(t['previews']) for t in topics), 'previews in', len(topics), 'topics')
+
+
+if __name__ == '__main__':
+    build_scenes()

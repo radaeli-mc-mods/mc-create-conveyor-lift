@@ -1,43 +1,56 @@
 # Asset & Model Contract — Create: Conveyor Lift
 
-This file documents the exact resource paths, blockstate properties, and partial-model pivots expected by the Phase 2 & Phase 3 implementation so Phase 1 artwork can replace the placeholders cleanly without merge conflicts.
+Resource paths, blockstate properties and partial models shared by the models and the code of the three loaders. Measurements and motion are in [visual-spec.md](visual-spec.md).
 
-## Textures Policy (Placeholders)
-- Phase 2/3 **does not create any PNG files** under `common/src/main/resources/assets/create_conveyor_lift/textures/`.
-- Placeholder JSON models reference built-in Create and Minecraft textures (`create:block/industrial_iron_block`, `create:block/andesite_casing`, `create:block/brass_casing`, `create:block/chute`, `create:block/funnel_open`, `create:block/belt`, `minecraft:block/glass`).
-- Phase 1 can add custom PNG textures under `assets/create_conveyor_lift/textures/block/` and update the model JSONs below with zero binary conflicts.
+`blockbench/tools/build_conveyor_lift.py` generates every model, texture and blockstate listed here. Change the script, not the JSON.
 
-## Blockstate Contract (`assets/create_conveyor_lift/blockstates/conveyor_lift.json`)
+## Blocks
 
-Properties on `create_conveyor_lift:conveyor_lift`:
-- `part`: `bottom` | `middle` | `top`
-- `facing`: `north` | `east` | `south` | `west` (`north` = model default, `east` = `y: 90`, `south` = `y: 180`, `west` = `y: 270`)
-- `window`: `true` | `false` (default `true` = exposed window; only visually alters `part=middle`)
-- `casing`: `none` | `andesite` | `brass`
+| Block | Shape | Wrench on a middle |
+|---|---|---|
+| `create_conveyor_lift:conveyor_lift` | Open tracks. Default lift. | Nothing |
+| `create_conveyor_lift:enclosed_conveyor_lift` | Cabin in front, duct behind | Switches that segment between glass and wall |
 
-### Required Block Models (`assets/create_conveyor_lift/models/block/conveyor_lift/`)
-| State | Model Path |
-|---|---|
-| `part=bottom, casing=none` | `block/conveyor_lift/bottom` |
-| `part=bottom, casing=andesite` | `block/conveyor_lift/bottom_andesite` |
-| `part=bottom, casing=brass` | `block/conveyor_lift/bottom_brass` |
-| `part=middle, window=true, casing=none` | `block/conveyor_lift/middle_window` |
-| `part=middle, window=true, casing=andesite` | `block/conveyor_lift/middle_window_andesite` |
-| `part=middle, window=true, casing=brass` | `block/conveyor_lift/middle_window_brass` |
-| `part=middle, window=false, casing=none` | `block/conveyor_lift/middle_closed` |
-| `part=middle, window=false, casing=andesite` | `block/conveyor_lift/middle_closed_andesite` |
-| `part=middle, window=false, casing=brass` | `block/conveyor_lift/middle_closed_brass` |
-| `part=top, casing=none` | `block/conveyor_lift/top` |
-| `part=top, casing=andesite` | `block/conveyor_lift/top_andesite` |
-| `part=top, casing=brass` | `block/conveyor_lift/top_brass` |
+Both share the block entity, the logic and the moving parts.
 
-## Item Model
-- `assets/create_conveyor_lift/models/item/conveyor_lift.json`
+## Properties
 
-## Partial Model Contract (Flywheel & BER)
-- **Animated folding shelf**: `create_conveyor_lift:block/conveyor_lift/shelf`
-  - Authored facing `NORTH` (mouth/front toward `-Z`, rear drive rail toward `+Z`).
-  - Hinge pivot is at block coordinates `(8, 8, 12)` (`(0.5, 0.5, 0.75)` in normalized block space).
-  - Horizontal tray spans approximately `x: [3, 13]`, `y: [7, 8.5]`, `z: [3, 12]` when deployed (`0°` pitch).
-  - Renderer rotates around block center `(0.5, 0.5, 0.5)` by Y to match `facing`, translates vertically along the shaft, and pitches around the hinge `(0.5, 0.5, 0.75)` (`-90°` folded at bottom entry → `0°` flat in shaft → `+90°` folded at top exit).
-- **Pulley shafts**: rendered using Create's `AllPartialModels.SHAFT` along the horizontal axis perpendicular to `facing` on `part=bottom` and `part=top` (do not duplicate shaft geometry in static block models).
+| Property | Values | Block | Meaning |
+|---|---|---|---|
+| `part` | `bottom`, `middle`, `top` | both | Segment |
+| `facing` | horizontal | both | Mouth of a port. Middles follow the bottom |
+| `track` | horizontal | both | Side the trays travel on: the `facing` of the bottom, on every segment |
+| `casing` | `none`, `andesite`, `brass` | both | Texture set |
+| `window` | `true`, `false` | enclosed | Glass (default) or wall. Only changes `middle` |
+| `hood` | `true`, `false` | enclosed | `true` on the segment right above the bottom, whose front has to clear the hood of the bottom mouth |
+
+`north` is the model default. `east`, `south` and `west` rotate by `y` 90, 180 and 270.
+
+## Block models
+
+Under `assets/create_conveyor_lift/models/block/conveyor_lift/`. Each has an `_andesite` and a `_brass` variant.
+
+| State | Model | Rotated by |
+|---|---|---|
+| Open, `bottom` | `open/bottom` | `facing` |
+| Open, `middle` | `open/middle` | `facing` |
+| Open, `top` | `open/top_track` and `open/top_port` | `track` and `facing` |
+| Enclosed, `bottom` | `closed/bottom` | `facing` |
+| Enclosed, `middle` | `closed/middle`, `closed/middle_window` | `facing` |
+| Enclosed, `middle`, `hood=true` | `closed/middle_hood`, `closed/middle_window_hood` | `facing` |
+| Enclosed, `top` | `closed/top` | `facing` |
+| Enclosed, `top`, `hood=true` | `closed/top_hood` and `closed/top_hood_walls` | `facing` and `track` |
+
+Item models: `models/item/conveyor_lift` and `models/item/enclosed_conveyor_lift`.
+
+## Partial models
+
+Rendered by Flywheel, or by the block entity renderer when Flywheel is off. They face north.
+
+| Model | Use | Pivot (px) |
+|---|---|---|
+| `shelf` | One tray, lying flat | `(8, 8, 10.5)` |
+| `flap` | First of the four curtain flaps. The others are 3 px apart in `+X` | `(8, 23, -0.75)` |
+| `shaft_stub` | Both bearings of each port. Points south, like Create's `SHAFT_HALF` | Block centre |
+
+Shafts, trays and flaps must not appear in the static block models.

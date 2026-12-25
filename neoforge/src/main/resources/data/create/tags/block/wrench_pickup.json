@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "create_conveyor_lift:conveyor_lift"
+    "create_conveyor_lift:conveyor_lift",
+    "create_conveyor_lift:enclosed_conveyor_lift"
   ]
 }

@@ -1,0 +1,7 @@
+{
+  "parent": "create_conveyor_lift:block/conveyor_lift/closed/top_hood_walls",
+  "textures": {
+    "0": "create_conveyor_lift:block/conveyor_lift/andesite",
+    "particle": "create:block/andesite_casing"
+  }
+}

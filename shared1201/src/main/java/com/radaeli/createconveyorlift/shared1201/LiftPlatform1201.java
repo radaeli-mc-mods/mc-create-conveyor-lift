@@ -26,6 +26,8 @@ public final class LiftPlatform1201 {
     public interface Bridge {
         ConveyorLiftBlock1201 block();
 
+        EnclosedConveyorLiftBlock1201 enclosedBlock();
+
         ConveyorLiftItem1201 item();
 
         BlockEntityType<? extends ConveyorLiftBlockEntity1201> blockEntityType();

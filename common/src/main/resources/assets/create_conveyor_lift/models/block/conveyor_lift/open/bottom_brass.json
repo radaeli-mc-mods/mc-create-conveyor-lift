@@ -1,0 +1,7 @@
+{
+  "parent": "create_conveyor_lift:block/conveyor_lift/open/bottom",
+  "textures": {
+    "0": "create_conveyor_lift:block/conveyor_lift/brass",
+    "particle": "create:block/brass_casing"
+  }
+}

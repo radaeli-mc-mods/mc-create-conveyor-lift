@@ -1,0 +1,239 @@
+{
+  "title": "Create: Conveyor Lift",
+  "description": "Revisão visual · Pistas abertas, bandejas em circuito e versão fechada",
+  "topics": [
+    {
+      "name": "01   Os três estados",
+      "text": "O aberto é o item padrão. O fechado é outro item, e a Wrench alterna cada segmento entre vidro e parede.",
+      "previews": [
+        {
+          "name": "Aberto",
+          "text": "Duas pistas, sem caixa em volta. Bandejas a 90° na frente.",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/open_front.bbmodel"
+        },
+        {
+          "name": "Fechado com vidro",
+          "text": "A cabine cobre a frente e um duto cobre a volta.",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/glass_front.bbmodel"
+        },
+        {
+          "name": "Fechado",
+          "text": "Mesma estrutura com chapa no lugar do vidro.",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/closed_front.bbmodel"
+        },
+        {
+          "name": "Aberto, por trás",
+          "text": "A volta é sempre dobrada, paralela à pista.",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/open_back.bbmodel"
+        },
+        {
+          "name": "Fechado com vidro, por trás",
+          "text": "O rasgo no duto mostra as bandejas voltando.",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/glass_back.bbmodel"
+        },
+        {
+          "name": "Fechado, por trás",
+          "text": "O duto continua saliente, então a pista de volta segue legível.",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/closed_back.bbmodel"
+        }
+      ]
+    },
+    {
+      "name": "02   Circuito das bandejas",
+      "text": "Nenhuma bandeja nasce ou some: todas dão a volta. Subir e descer usam o mesmo caminho em sentidos opostos.",
+      "previews": [
+        {
+          "name": "Quadro 1 de 4",
+          "text": "Um passo completo do circuito.",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/loop_0.bbmodel"
+        },
+        {
+          "name": "Quadro 2 de 4",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/loop_1.bbmodel"
+        },
+        {
+          "name": "Quadro 3 de 4",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/loop_2.bbmodel"
+        },
+        {
+          "name": "Quadro 4 de 4",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/loop_3.bbmodel"
+        },
+        {
+          "name": "Virada do topo",
+          "text": "A mesma bandeja em quatro instantes: fecha enquanto rola para trás.",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/turn_top.bbmodel"
+        },
+        {
+          "name": "Virada da base",
+          "text": "Sem a base na frente. Abre tarde, para não encostar na carga da bandeja da frente.",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/turn_bottom.bbmodel"
+        }
+      ]
+    },
+    {
+      "name": "03   Cortina e carga",
+      "text": "A cortina usa o movimento e o som dos Funnels do Create, e descansa sobre a carga parada na boca.",
+      "previews": [
+        {
+          "name": "Em repouso",
+          "text": "Quatro abas, como nos Funnels.",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/curtain_rest.bbmodel"
+        },
+        {
+          "name": "Entrando",
+          "text": "Empurrada para dentro.",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/curtain_in.bbmodel"
+        },
+        {
+          "name": "Saindo",
+          "text": "Empurrada para fora.",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/curtain_out.bbmodel"
+        },
+        {
+          "name": "Package na boca",
+          "text": "A cortina fica apoiada nele até a bandeja passar.",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/curtain_hold.bbmodel"
+        },
+        {
+          "name": "Package na bandeja",
+          "text": "A base da caixa encosta nos roletes.",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/tray_package.bbmodel"
+        },
+        {
+          "name": "Bloco na bandeja",
+          "text": "Mesma altura dos itens em Belts e Depots.",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/tray_block.bbmodel"
+        }
+      ]
+    },
+    {
+      "name": "04   Casings",
+      "text": "A geometria não muda: o casing só troca a textura, nos dois itens.",
+      "previews": [
+        {
+          "name": "Aberto · Andesite",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/open_andesite.bbmodel"
+        },
+        {
+          "name": "Fechado · Andesite",
+          "text": "Vidro embaixo, parede em cima.",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/closed_andesite.bbmodel"
+        },
+        {
+          "name": "Fechado por trás · Andesite",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/closed_andesite_back.bbmodel"
+        },
+        {
+          "name": "Aberto · Brass",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/open_brass.bbmodel"
+        },
+        {
+          "name": "Fechado · Brass",
+          "text": "Vidro embaixo, parede em cima.",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/closed_brass.bbmodel"
+        },
+        {
+          "name": "Fechado por trás · Brass",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/closed_brass_back.bbmodel"
+        }
+      ]
+    },
+    {
+      "name": "05   Encaixes",
+      "text": "As pistas seguem a base. A boca do topo gira sozinha.",
+      "previews": [
+        {
+          "name": "Topo a 0°, aberto",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/dock_open_north.bbmodel"
+        },
+        {
+          "name": "Topo a 0°, fechado",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/dock_closed_north.bbmodel"
+        },
+        {
+          "name": "Topo a 90°, aberto",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/dock_open_east.bbmodel"
+        },
+        {
+          "name": "Topo a 90°, fechado",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/dock_closed_east.bbmodel"
+        },
+        {
+          "name": "Topo a 180°, aberto",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/dock_open_south.bbmodel"
+        },
+        {
+          "name": "Topo a 180°, fechado",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/dock_closed_south.bbmodel"
+        },
+        {
+          "name": "Dois blocos, aberto",
+          "text": "Altura mínima.",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/dock_min_open.bbmodel"
+        },
+        {
+          "name": "Dois blocos, fechado",
+          "text": "Altura mínima.",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/dock_min_closed.bbmodel"
+        }
+      ]
+    },
+    {
+      "name": "06   Itens e peças",
+      "text": "Ícones do inventário e as peças que se movem.",
+      "previews": [
+        {
+          "name": "Conveyor Lift",
+          "text": "As pistas e a bandeja identificam o aberto.",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/item_conveyor_lift.bbmodel"
+        },
+        {
+          "name": "Enclosed Conveyor Lift",
+          "text": "Cabine, vidro e tampa.",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/item_enclosed_conveyor_lift.bbmodel"
+        },
+        {
+          "name": "Bandeja",
+          "text": "Roletes, braços e pinos que correm nas guias.",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/block_conveyor_lift_shelf.bbmodel"
+        }
+      ]
+    }
+  ]
+}

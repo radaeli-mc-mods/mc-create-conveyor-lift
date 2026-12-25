@@ -6,8 +6,6 @@ public final class ConveyorLiftConfigValues {
     public static final int MAX_CONFIGURABLE_HEIGHT = 128;
     public static final double DEFAULT_STRESS_IMPACT = 0.0;
     public static final float BELT_SPEED_DIVISOR = 480.0f;
-    public static final float ITEM_SPACING = 0.75f;
-    public static final float SHELF_SPACING = 1.0f;
     public static final float PORT_ENTRY_OFFSET = 0.5f;
 
     private static volatile int maxHeight = DEFAULT_MAX_HEIGHT;

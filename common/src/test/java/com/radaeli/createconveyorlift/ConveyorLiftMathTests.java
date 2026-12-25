@@ -8,12 +8,17 @@ public final class ConveyorLiftMathTests {
         testBeltLinearSpeed();
         testDirectionAwareSpeed();
         testPortPropagationAll16Rotations();
-        testShelfFoldAngleCurve();
-        testWrappedShelfPosition();
+        testTrayPosesOnTheRuns();
+        testTrayPathIsContinuous();
+        testTrayAtEntryMatchesTheTrays();
+        testPhaseDifference();
+        testCargoSitsOnItsTray();
+        testCurtain();
+        testPaceMeetsTheBelt();
+        testPaceStaysWithinTheSpeedOfTheLift();
         testValidateSpan();
-        testClearanceAndBackpressure();
         testConfigClamping();
-        System.out.println("ConveyorLiftMathTests: ALL 8 TEST GROUPS PASSED");
+        System.out.println("ConveyorLiftMathTests: ALL 13 TEST GROUPS PASSED");
     }
 
     private static void testBeltLinearSpeed() {
@@ -56,28 +61,178 @@ public final class ConveyorLiftMathTests {
         }
     }
 
-    private static void testShelfFoldAngleCurve() {
-        int height = 6;
-        assertNear(-90.0f, ConveyorLiftMath.shelfFoldAngleDegrees(0.0f, height), 1e-4f, "Bottom folded");
-        assertNear(-90.0f, ConveyorLiftMath.shelfFoldAngleDegrees(0.15f, height), 1e-4f, "Bottom fold margin");
-        float midUnfold = ConveyorLiftMath.shelfFoldAngleDegrees(0.35f, height);
-        assertNear(-45.0f, midUnfold, 1e-3f, "Mid bottom unfold");
-        assertNear(0.0f, ConveyorLiftMath.shelfFoldAngleDegrees(0.55f, height), 1e-4f, "Deployed after bottom");
-        assertNear(0.0f, ConveyorLiftMath.shelfFoldAngleDegrees(3.0f, height), 1e-4f, "Flat middle");
-        assertNear(0.0f, ConveyorLiftMath.shelfFoldAngleDegrees(height - 0.55f, height), 1e-4f, "Deployed before top");
-        float midFold = ConveyorLiftMath.shelfFoldAngleDegrees(height - 0.35f, height);
-        assertNear(45.0f, midFold, 1e-3f, "Mid top fold");
-        assertNear(90.0f, ConveyorLiftMath.shelfFoldAngleDegrees(height - 0.15f, height), 1e-4f, "Top fold margin");
-        assertNear(90.0f, ConveyorLiftMath.shelfFoldAngleDegrees((float) height, height), 1e-4f, "Top folded");
+    private static void testTrayPosesOnTheRuns() {
+        for (int height : new int[]{2, 3, 6, 32}) {
+            float travel = ConveyorLiftCircuit.travel(height);
+            float loop = ConveyorLiftCircuit.trayCount(height);
+            for (float d = 0.0f; d <= travel; d += 0.05f) {
+                ConveyorLiftCircuit.TrayPose pose = ConveyorLiftCircuit.trayPose(d, height);
+                assertNear(0.0f, pose.angle(), 1e-4f, "Open in front at " + d);
+                assertNear(ConveyorLiftCircuit.FRONT_Z, pose.z(), 1e-4f, "In front at " + d);
+                assertNear(ConveyorLiftCircuit.PORT_HINGE + d, pose.y(), 1e-4f, "Trays are one block apart in front");
+            }
+            int behind = 0;
+            for (float d = 0.0f; d < loop; d += 0.05f) {
+                ConveyorLiftCircuit.TrayPose pose = ConveyorLiftCircuit.trayPose(d, height);
+                boolean betweenPorts = pose.y() > ConveyorLiftCircuit.PORT_HINGE + 0.01f
+                        && pose.y() < ConveyorLiftCircuit.PORT_HINGE + travel - 0.01f;
+                if (betweenPorts && pose.z() > ConveyorLiftCircuit.BACK_Z - 1e-4f) {
+                    assertNear(90.0f, pose.angle(), 1e-3f, "Folded behind at " + d);
+                    behind++;
+                }
+            }
+            assertTrue(behind > 0, "Trays return behind the tracks");
+        }
     }
 
-    private static void testWrappedShelfPosition() {
-        for (float scroll : new float[]{-100.25f, -3.7f, 0.0f, 1.3f, 250.9f}) {
-            for (int i = 0; i < 8; i++) {
-                float pos = ConveyorLiftMath.wrappedShelfPosition(i, 1.0f, scroll, 8);
-                assertTrue(pos >= 0.0f && pos < 8.0f, "Wrapped pos in [0, 8): " + pos);
+    private static void testTrayPathIsContinuous() {
+        float step = 0.002f;
+        for (int height : new int[]{2, 5}) {
+            float loop = ConveyorLiftCircuit.trayCount(height);
+            ConveyorLiftCircuit.TrayPose last = ConveyorLiftCircuit.trayPose(0.0f, height);
+            for (float d = step; d <= loop + step; d += step) {
+                ConveyorLiftCircuit.TrayPose pose = ConveyorLiftCircuit.trayPose(d, height);
+                float moved = (float) Math.hypot(pose.y() - last.y(), pose.z() - last.z());
+                assertTrue(moved < step * 1.1f + 1e-4f, "Hinge jumps at " + d + " by " + moved);
+                assertTrue(Math.abs(pose.angle() - last.angle()) < 1.0f, "Tray snaps at " + d);
+                last = pose;
             }
         }
+    }
+
+    private static void testTrayAtEntryMatchesTheTrays() {
+        int height = 4;
+        for (float step : new float[]{0.03f, -0.03f, 0.533f, -0.533f}) {
+            boolean up = step > 0.0f;
+            float phase = 0.0f;
+            int boarded = 0;
+            int ticks = 400;
+            for (int i = 0; i < ticks; i++) {
+                phase = ConveyorLiftCircuit.wrapPhase(phase + step);
+                float tray = ConveyorLiftCircuit.trayAtEntry(phase, step, height);
+                if (Float.isNaN(tray)) {
+                    continue;
+                }
+                boarded++;
+                float entry = ConveyorLiftCircuit.portPosition(up, height);
+                float past = up ? tray - entry : entry - tray;
+                assertTrue(past >= 0.0f && past < Math.abs(step), "Boards within the step, past=" + past);
+                float offTray = ConveyorLiftCircuit.phaseDifference(phase, tray - 0.5f);
+                assertNear(0.0f, offTray, 1e-3f, "Boards exactly on a tray");
+            }
+            assertNear(ticks * Math.abs(step), boarded, 1.01f, "Every tray stops by once, step " + step);
+        }
+        assertTrue(Float.isNaN(ConveyorLiftCircuit.trayAtEntry(0.0f, 0.0f, height)), "Nothing boards a stopped lift");
+    }
+
+    private static void testPhaseDifference() {
+        assertNear(0.1f, ConveyorLiftCircuit.phaseDifference(0.2f, 0.3f), 1e-5f, "Forward");
+        assertNear(-0.1f, ConveyorLiftCircuit.phaseDifference(0.3f, 0.2f), 1e-5f, "Backward");
+        assertNear(0.1f, ConveyorLiftCircuit.phaseDifference(0.95f, 0.05f), 1e-5f, "Across the wrap");
+    }
+
+    private static void testCargoSitsOnItsTray() {
+        int height = 5;
+        for (float d = 0.0f; d <= ConveyorLiftCircuit.travel(height); d += 0.1f) {
+            float surface = ConveyorLiftCircuit.trayPose(d, height).y() + ConveyorLiftCircuit.SURFACE;
+            assertNear(surface, ConveyorLiftCircuit.cargoSurface(0.5f + d), 1e-5f, "Cargo touches the tray at " + d);
+        }
+        assertNear(13.0f / 16.0f, ConveyorLiftCircuit.cargoSurface(0.5f), 1e-6f, "Bottom mouth is level with a belt");
+        assertNear(1.0f, ConveyorLiftCircuit.mouthSlide(0.5f, height), 1e-6f, "Stands in the bottom mouth");
+        assertNear(1.0f, ConveyorLiftCircuit.mouthSlide(4.5f, height), 1e-6f, "Stands in the top mouth");
+        assertNear(0.0f, ConveyorLiftCircuit.mouthSlide(2.5f, height), 1e-6f, "Sits on the tray in between");
+    }
+
+    private static void testCurtain() {
+        LiftCurtain server = new LiftCurtain();
+        LiftCurtain client = new LiftCurtain();
+        client.restore(server.pushes());
+        assertTrue(!client.follow(server.pushes()), "Nothing happened yet");
+
+        server.push(true);
+        assertTrue(client.follow(server.pushes()), "Push reaches the client");
+        assertNear(-1.0f, client.swing(1.0f), 1e-6f, "Pushed in");
+        assertTrue(!client.follow(server.pushes()), "Same push only once");
+        server.push(true);
+        assertTrue(client.follow(server.pushes()), "Second push in the same direction still counts");
+        server.push(false);
+        client.follow(server.pushes());
+        assertNear(1.0f, client.swing(1.0f), 1e-6f, "Pushed out");
+
+        for (int i = 0; i < 400; i++) {
+            client.tick(40.0f);
+        }
+        assertNear(0.0f, client.swing(1.0f), 0.0f, "Comes to rest");
+        assertNear(40.0f, client.lift(1.0f), 0.0f, "Rests on the cargo");
+
+        assertNear(0.0f, ConveyorLiftCircuit.flapRestAngle(0.0f), 1e-6f, "Flat items pass below");
+        assertTrue(ConveyorLiftCircuit.flapRestAngle(4.0f) < ConveyorLiftCircuit.flapRestAngle(9.0f), "Taller cargo lifts it more");
+    }
+
+    /** A belt that brings an item every {@code gap} blocks to a lift of the same speed. */
+    private static void testPaceMeetsTheBelt() {
+        for (float rpm : new float[]{8.0f, 16.0f, 33.0f, 64.0f, 128.0f}) {
+            float speed = ConveyorLiftMath.beltLinearSpeed(rpm);
+            for (float gap : new float[]{1.0f, 1.25f, 1.5f, 2.0f, 3.25f}) {
+                for (float start = 0.0f; start < 1.0f; start += 0.125f) {
+                    float phase = start;
+                    float owed = 0.0f;
+                    float left = 0.5f;
+                    int waited = 0;
+                    for (int item = 0; item < 30; ) {
+                        left = Math.max(0.0f, left - speed);
+                        float ticks = left > 0.0f ? (float) Math.ceil(left / speed + 0.01f) : 0.0f;
+                        float tray = 1.0f - ConveyorLiftCircuit.pastEntry(phase, true);
+                        float step = speed * ConveyorLiftCircuit.pace(tray, ticks, speed, owed);
+                        owed = Math.max(0.0f, owed - speed);
+                        phase = ConveyorLiftCircuit.wrapPhase(phase + step);
+                        if (left > 0.0f) {
+                            continue;
+                        }
+                        if (Float.isNaN(ConveyorLiftCircuit.trayAtEntry(phase, step, 4))) {
+                            waited++;
+                            continue;
+                        }
+                        assertTrue(item < 5 || waited <= 2, "Item " + item + " waited " + waited + " ticks at "
+                                + rpm + " RPM, one every " + gap + " blocks, start " + start);
+                        owed++;
+                        left = Math.max(speed, gap - waited * speed);
+                        waited = 0;
+                        item++;
+                    }
+                }
+            }
+        }
+    }
+
+    private static void testPaceStaysWithinTheSpeedOfTheLift() {
+        float speed = ConveyorLiftMath.beltLinearSpeed(16.0f);
+        float fast = 1.0f + ConveyorLiftCircuit.PACE_RANGE;
+        float slow = 1.0f - ConveyorLiftCircuit.PACE_RANGE;
+        assertNear(1.0f, ConveyorLiftCircuit.pace(0.4f, Float.POSITIVE_INFINITY, speed, 0.0f), 1e-6f, "Normal pace with nothing coming");
+        assertNear(fast, ConveyorLiftCircuit.pace(0.4f, 0.0f, speed, 0.0f), 1e-6f, "Hurries to waiting cargo");
+        for (float tray = 0.01f; tray <= 1.0f; tray += 0.03f) {
+            for (int ticks = 0; ticks < 400; ticks++) {
+                float pace = ConveyorLiftCircuit.pace(tray, ticks, speed, 0.0f);
+                assertTrue(pace >= slow - 1e-5f && pace <= fast + 1e-5f, "Within range, got " + pace);
+            }
+        }
+
+        // Cargo that never stops coming gains one tray at most.
+        float phase = 0.0f;
+        float owed = 0.0f;
+        int boarded = 0;
+        int ticks = 3000;
+        for (int i = 0; i < ticks; i++) {
+            float step = speed * ConveyorLiftCircuit.pace(1.0f - ConveyorLiftCircuit.pastEntry(phase, true), 0.0f, speed, owed);
+            owed = Math.max(0.0f, owed - speed);
+            phase = ConveyorLiftCircuit.wrapPhase(phase + step);
+            if (!Float.isNaN(ConveyorLiftCircuit.trayAtEntry(phase, step, 4))) {
+                boarded++;
+                owed++;
+            }
+        }
+        assertTrue(boarded >= ticks * speed - 1 && boarded <= ticks * speed + 2, "Carries what its speed allows, took " + boarded);
     }
 
     private static void testValidateSpan() {
@@ -106,17 +261,6 @@ public final class ConveyorLiftMathTests {
 
         ConveyorLiftMath.ColumnSpan exactMax = ConveyorLiftMath.validateSpan(0, 0, 0, 0, 31, 0, 32);
         assertTrue(exactMax.valid() && exactMax.height() == 32, "Exact max 32 accepted");
-    }
-
-    private static void testClearanceAndBackpressure() {
-        assertTrue(ConveyorLiftMath.hasClearance(new float[]{1.5f, 2.5f}, 0.5f, 0.75f), "Clear at 0.5");
-        assertTrue(!ConveyorLiftMath.hasClearance(new float[]{1.0f, 2.5f}, 0.5f, 0.75f), "Blocked at 0.5");
-
-        float clampedUp = ConveyorLiftMath.clampAdvance(2.0f, 0.5f, 2.8f, true, 0.75f);
-        assertNear(2.05f, clampedUp, 1e-5f, "Backpressure clamps upward advance");
-
-        float clampedDown = ConveyorLiftMath.clampAdvance(2.0f, -0.5f, 1.2f, false, 0.75f);
-        assertNear(1.95f, clampedDown, 1e-5f, "Backpressure clamps downward advance");
     }
 
     private static void testConfigClamping() {

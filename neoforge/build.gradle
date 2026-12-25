@@ -138,9 +138,12 @@ tasks.register('verifyArtifact') {
                 'assets/create_conveyor_lift/lang/en_us.json',
                 'assets/create_conveyor_lift/lang/pt_br.json',
                 'assets/create_conveyor_lift/blockstates/conveyor_lift.json',
-                'assets/create_conveyor_lift/models/block/conveyor_lift/bottom.json',
+                'assets/create_conveyor_lift/blockstates/enclosed_conveyor_lift.json',
+                'assets/create_conveyor_lift/models/block/conveyor_lift/open/bottom.json',
+                'assets/create_conveyor_lift/models/block/conveyor_lift/closed/bottom.json',
                 'assets/create_conveyor_lift/models/block/conveyor_lift/shelf.json',
                 'data/create_conveyor_lift/recipe/conveyor_lift.json',
+                'data/create_conveyor_lift/recipe/enclosed_conveyor_lift.json',
                 'com/radaeli/createconveyorlift/ConveyorLiftMath.class',
                 'com/radaeli/createconveyorlift/neoforge/ConveyorLiftBlock.class',
                 'com/radaeli/createconveyorlift/neoforge/ConveyorLiftBlockEntity.class'
@@ -168,9 +171,9 @@ tasks.matching { it.name == 'runGameTestServer' }.configureEach {
             throw new GradleException("NeoForge GameTest server did not write ${latestLog}")
         }
         def text = latestLog.getText('UTF-8')
-        if (!text.contains('All 10 required tests passed')) {
-            throw new GradleException("NeoForge GameTests did not pass all 10 tests; inspect ${latestLog}")
+        if (!text.contains('All 14 required tests passed')) {
+            throw new GradleException("NeoForge GameTests did not pass all 14 tests; inspect ${latestLog}")
         }
-        logger.lifecycle('Verified 10 Create: Conveyor Lift NeoForge GameTests')
+        logger.lifecycle('Verified 14 Create: Conveyor Lift NeoForge GameTests')
     }
 }

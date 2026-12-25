@@ -1,7 +1,9 @@
 {
   "itemGroup.create_conveyor_lift": "Create: Conveyor Lift",
   "block.create_conveyor_lift.conveyor_lift": "Elevador de Esteira",
+  "block.create_conveyor_lift.enclosed_conveyor_lift": "Elevador de Esteira Fechado",
   "item.create_conveyor_lift.conveyor_lift": "Elevador de Esteira",
+  "item.create_conveyor_lift.enclosed_conveyor_lift": "Elevador de Esteira Fechado",
   "create_conveyor_lift.placement.first_set": "Boca inicial marcada. Clique na vertical para definir a saída.",
   "create_conveyor_lift.placement.cancelled": "Colocação do Elevador de Esteira cancelada.",
   "create_conveyor_lift.placement.not_vertical": "As pontas do Elevador de Esteira precisam estar alinhadas na vertical.",

@@ -11,6 +11,7 @@ import com.simibubi.create.content.schematics.requirement.ItemRequirement;
 import com.simibubi.create.foundation.block.IBE;
 import java.util.Collections;
 import java.util.List;
+import net.createmod.catnip.math.VoxelShaper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundEvents;
@@ -25,28 +26,41 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
+/**
+ * One segment of an open lift: two tracks, with the trays carrying in front and returning folded behind.
+ * The tracks follow the bottom of the lift. The mouth at the top turns on its own.
+ */
 public class ConveyorLiftBlock extends KineticBlock
         implements IBE<ConveyorLiftBlockEntity>, SpecialBlockItemRequirement {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
-    public static final BooleanProperty WINDOW = BooleanProperty.create("window");
+    /** Side the trays carry on, which is where the bottom faces. */
+    public static final DirectionProperty TRACK = DirectionProperty.create("track", Direction.Plane.HORIZONTAL);
 
-    private static final VoxelShape COLUMN_SHAPE = Block.box(1.0, 0.0, 1.0, 15.0, 16.0, 15.0);
-    private static final VoxelShape PORT_NORTH_SHAPE = Block.box(1.0, 0.0, 0.0, 15.0, 16.0, 15.0);
-    private static final VoxelShape PORT_SOUTH_SHAPE = Block.box(1.0, 0.0, 1.0, 15.0, 16.0, 16.0);
-    private static final VoxelShape PORT_WEST_SHAPE = Block.box(0.0, 0.0, 1.0, 15.0, 16.0, 15.0);
-    private static final VoxelShape PORT_EAST_SHAPE = Block.box(1.0, 0.0, 1.0, 16.0, 16.0, 15.0);
+    private static final VoxelShape TRACKS = Block.box(0.5, 0.0, 9.0, 15.5, 16.0, 15.0);
+    private static final VoxelShape MOUTH = Block.box(0.0, 13.0, 0.0, 16.0, 24.0, 1.0);
+    private static final VoxelShaper BOTTOM_SHAPE = shaper(
+            Block.box(0.0, 0.0, 0.0, 16.0, 13.0, 16.0),
+            Block.box(0.0, 13.0, 0.0, 16.0, 16.0, 1.0),
+            TRACKS
+    );
+    private static final VoxelShaper MIDDLE_SHAPE = shaper(TRACKS, Block.box(3.0, 0.0, 2.0, 13.0, 16.0, 9.0));
+    private static final VoxelShaper TOP_TRACK_SHAPE = shaper(TRACKS, Block.box(3.0, 0.0, 2.0, 13.0, 13.0, 9.0));
+    private static final VoxelShaper TOP_PORT_SHAPE = shaper(Block.box(0.0, 11.0, 0.0, 16.0, 13.0, 16.0), MOUTH);
+    private static final VoxelShape[] TOP_SHAPES = topShapes();
 
     private static final ThreadLocal<Boolean> DESTROYING = ThreadLocal.withInitial(() -> Boolean.FALSE);
 
@@ -55,14 +69,36 @@ public class ConveyorLiftBlock extends KineticBlock
         registerDefaultState(defaultBlockState()
                 .setValue(LiftBlockProperties.PART, LiftBlockProperties.Part.BOTTOM)
                 .setValue(FACING, Direction.NORTH)
-                .setValue(WINDOW, true)
+                .setValue(TRACK, Direction.NORTH)
                 .setValue(LiftBlockProperties.CASING, LiftBlockProperties.Casing.NONE));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(LiftBlockProperties.PART, FACING, WINDOW, LiftBlockProperties.CASING);
+        builder.add(LiftBlockProperties.PART, FACING, TRACK, LiftBlockProperties.CASING);
         super.createBlockStateDefinition(builder);
+    }
+
+    /** State of a segment of a new lift, counted from the bottom. */
+    public BlockState segmentState(int index, int height, Direction bottomFacing, Direction topFacing) {
+        LiftBlockProperties.Part part = index == 0 ? LiftBlockProperties.Part.BOTTOM
+                : index == height - 1 ? LiftBlockProperties.Part.TOP : LiftBlockProperties.Part.MIDDLE;
+        return defaultBlockState()
+                .setValue(LiftBlockProperties.PART, part)
+                .setValue(TRACK, bottomFacing)
+                .setValue(FACING, part == LiftBlockProperties.Part.TOP ? topFacing : bottomFacing);
+    }
+
+    @Override
+    public BlockState rotate(BlockState state, Rotation rotation) {
+        return state.setValue(FACING, rotation.rotate(state.getValue(FACING)))
+                .setValue(TRACK, rotation.rotate(state.getValue(TRACK)));
+    }
+
+    @Override
+    public BlockState mirror(BlockState state, Mirror mirror) {
+        return state.setValue(FACING, mirror.mirror(state.getValue(FACING)))
+                .setValue(TRACK, mirror.mirror(state.getValue(TRACK)));
     }
 
     @Override
@@ -101,16 +137,28 @@ public class ConveyorLiftBlock extends KineticBlock
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        if (state.getValue(LiftBlockProperties.PART) == LiftBlockProperties.Part.MIDDLE) {
-            return COLUMN_SHAPE;
-        }
-        return switch (state.getValue(FACING)) {
-            case NORTH -> PORT_NORTH_SHAPE;
-            case SOUTH -> PORT_SOUTH_SHAPE;
-            case WEST -> PORT_WEST_SHAPE;
-            case EAST -> PORT_EAST_SHAPE;
-            default -> COLUMN_SHAPE;
+        Direction facing = state.getValue(FACING);
+        return switch (state.getValue(LiftBlockProperties.PART)) {
+            case BOTTOM -> BOTTOM_SHAPE.get(facing);
+            case MIDDLE -> MIDDLE_SHAPE.get(facing);
+            case TOP -> TOP_SHAPES[state.getValue(TRACK).get2DDataValue() * 4 + facing.get2DDataValue()];
         };
+    }
+
+    /** Turns boxes drawn for a segment that faces north. */
+    protected static VoxelShaper shaper(VoxelShape first, VoxelShape... others) {
+        return VoxelShaper.forHorizontal(Shapes.or(first, others), Direction.NORTH);
+    }
+
+    private static VoxelShape[] topShapes() {
+        VoxelShape[] shapes = new VoxelShape[16];
+        for (Direction track : Direction.Plane.HORIZONTAL) {
+            for (Direction facing : Direction.Plane.HORIZONTAL) {
+                shapes[track.get2DDataValue() * 4 + facing.get2DDataValue()] =
+                        Shapes.or(TOP_TRACK_SHAPE.get(track), TOP_PORT_SHAPE.get(facing));
+            }
+        }
+        return shapes;
     }
 
     @Override
@@ -119,28 +167,32 @@ public class ConveyorLiftBlock extends KineticBlock
         BlockPos pos = context.getClickedPos();
         LiftBlockProperties.Part part = state.getValue(LiftBlockProperties.PART);
 
-        if (level.isClientSide) {
-            return InteractionResult.SUCCESS;
-        }
-
         if (part == LiftBlockProperties.Part.MIDDLE) {
-            BlockState toggled = state.setValue(WINDOW, !state.getValue(WINDOW));
-            level.setBlock(pos, toggled, Block.UPDATE_ALL);
-            IWrenchable.playRotateSound(level, pos);
+            return onMiddleWrenched(state, level, pos);
+        }
+        if (level.isClientSide) {
             return InteractionResult.SUCCESS;
         }
 
         // BOTTOM or TOP: rotate port 90 degrees clockwise independently
         Direction nextFacing = state.getValue(FACING).getClockWise();
         BlockState rotated = state.setValue(FACING, nextFacing);
+        if (part == LiftBlockProperties.Part.BOTTOM) {
+            rotated = rotated.setValue(TRACK, nextFacing);
+        }
         KineticBlockEntity.switchToBlockState(level, pos, rotated);
 
         if (part == LiftBlockProperties.Part.BOTTOM) {
-            syncMiddleFacings(level, pos, nextFacing);
+            turnTracks(level, pos, nextFacing);
         }
         reattachMultiblockKinetics(level, pos);
         IWrenchable.playRotateSound(level, pos);
         return InteractionResult.SUCCESS;
+    }
+
+    /** There is nothing to turn between the two mouths. */
+    protected InteractionResult onMiddleWrenched(BlockState state, Level level, BlockPos pos) {
+        return InteractionResult.PASS;
     }
 
     @Override
@@ -270,14 +322,14 @@ public class ConveyorLiftBlock extends KineticBlock
 
     @Override
     public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
-        // Multiblock drops exactly 1 conveyor_lift item (+ casings + carried items) via destroyMultiblock.
+        // The multiblock drops exactly 1 lift item (+ casings + carried items) via destroyMultiblock.
         return Collections.emptyList();
     }
 
     @Override
     public ItemRequirement getRequiredItems(BlockState state, BlockEntity blockEntity) {
         if (state.getValue(LiftBlockProperties.PART) == LiftBlockProperties.Part.BOTTOM) {
-            return new ItemRequirement(ItemRequirement.ItemUseType.CONSUME, new ItemStack(ConveyorLiftRegistry.CONVEYOR_LIFT_ITEM.get()));
+            return new ItemRequirement(ItemRequirement.ItemUseType.CONSUME, new ItemStack(this));
         }
         return ItemRequirement.NONE;
     }
@@ -293,19 +345,23 @@ public class ConveyorLiftBlock extends KineticBlock
         reattachMultiblockKinetics(level, bottomPos);
     }
 
-    private static void syncMiddleFacings(Level level, BlockPos bottomPos, Direction newFacing) {
+    private static void turnTracks(Level level, BlockPos bottomPos, Direction newFacing) {
         BlockEntity be = level.getBlockEntity(bottomPos);
         if (!(be instanceof ConveyorLiftBlockEntity ctrl)) {
             return;
         }
         int height = ctrl.getLiftHeight();
-        for (int i = 1; i < height - 1; i++) {
-            BlockPos midPos = bottomPos.above(i);
-            BlockState midState = level.getBlockState(midPos);
-            if (midState.getBlock() instanceof ConveyorLiftBlock
-                    && midState.getValue(LiftBlockProperties.PART) == LiftBlockProperties.Part.MIDDLE) {
-                level.setBlock(midPos, midState.setValue(FACING, newFacing), Block.UPDATE_ALL);
+        for (int i = 1; i < height; i++) {
+            BlockPos segPos = bottomPos.above(i);
+            BlockState segState = level.getBlockState(segPos);
+            if (!(segState.getBlock() instanceof ConveyorLiftBlock)) {
+                continue;
             }
+            segState = segState.setValue(TRACK, newFacing);
+            if (segState.getValue(LiftBlockProperties.PART) == LiftBlockProperties.Part.MIDDLE) {
+                segState = segState.setValue(FACING, newFacing);
+            }
+            level.setBlock(segPos, segState, Block.UPDATE_ALL);
         }
     }
 
@@ -334,7 +390,7 @@ public class ConveyorLiftBlock extends KineticBlock
         }
     }
 
-    public static void destroyMultiblock(Level level, BlockPos anyPos, Player player, boolean giveToPlayer) {
+    private void destroyMultiblock(Level level, BlockPos anyPos, Player player, boolean giveToPlayer) {
         if (DESTROYING.get()) {
             return;
         }
@@ -369,7 +425,7 @@ public class ConveyorLiftBlock extends KineticBlock
 
             boolean dropResources = player == null || !player.isCreative();
             if (dropResources) {
-                ItemStack liftStack = new ItemStack(ConveyorLiftRegistry.CONVEYOR_LIFT_ITEM.get());
+                ItemStack liftStack = new ItemStack(this);
                 deliverOrDrop(level, anyPos, player, giveToPlayer, liftStack);
                 if (andesiteCasings > 0) {
                     deliverOrDrop(level, anyPos, player, giveToPlayer,

@@ -29,7 +29,7 @@ public class ConveyorLiftItem1201 extends BlockItem {
     private static final String TAG_START_POS = "StartPos";
     private static final String TAG_START_FACING = "StartFacing";
 
-    public ConveyorLiftItem1201(Block block, Properties properties) {
+    public ConveyorLiftItem1201(ConveyorLiftBlock1201 block, Properties properties) {
         super(block, properties);
     }
 
@@ -122,7 +122,7 @@ public class ConveyorLiftItem1201 extends BlockItem {
         Direction topFacing = span.placedUpward() ? portFacing : startFacing;
 
         if (!level.isClientSide) {
-            placeLift(level, bottomPos, span.height(), bottomFacing, topFacing);
+            placeLift((ConveyorLiftBlock1201) getBlock(), level, bottomPos, span.height(), bottomFacing, topFacing);
             clearPendingStart(stack);
             if (player == null || !player.isCreative()) {
                 stack.shrink(1);
@@ -141,29 +141,10 @@ public class ConveyorLiftItem1201 extends BlockItem {
         return true;
     }
 
-    public static void placeLift(Level level, BlockPos bottomPos, int height, Direction bottomFacing, Direction topFacing) {
-        BlockState base = LiftPlatform1201.get().block().defaultBlockState()
-                .setValue(ConveyorLiftBlock1201.WINDOW, true)
-                .setValue(LiftBlockProperties1201.CASING, LiftBlockProperties1201.Casing.NONE);
-
+    public static void placeLift(ConveyorLiftBlock1201 block, Level level, BlockPos bottomPos, int height,
+                                 Direction bottomFacing, Direction topFacing) {
         for (int i = 0; i < height; i++) {
-            BlockPos segPos = bottomPos.above(i);
-            LiftBlockProperties1201.Part part;
-            Direction segFacing;
-            if (i == 0) {
-                part = LiftBlockProperties1201.Part.BOTTOM;
-                segFacing = bottomFacing;
-            } else if (i == height - 1) {
-                part = LiftBlockProperties1201.Part.TOP;
-                segFacing = topFacing;
-            } else {
-                part = LiftBlockProperties1201.Part.MIDDLE;
-                segFacing = bottomFacing;
-            }
-            BlockState segState = base
-                    .setValue(LiftBlockProperties1201.PART, part)
-                    .setValue(ConveyorLiftBlock1201.FACING, segFacing);
-            level.setBlock(segPos, segState, Block.UPDATE_ALL);
+            level.setBlock(bottomPos.above(i), block.segmentState(i, height, bottomFacing, topFacing), Block.UPDATE_ALL);
         }
         ConveyorLiftBlock1201.initLift(level, bottomPos, height);
     }

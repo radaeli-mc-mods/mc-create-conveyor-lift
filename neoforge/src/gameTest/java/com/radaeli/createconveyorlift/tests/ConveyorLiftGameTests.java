@@ -1,9 +1,14 @@
 package com.radaeli.createconveyorlift.tests;
 
 import com.mojang.authlib.GameProfile;
+import com.radaeli.createconveyorlift.ConveyorLiftCircuit;
+import com.radaeli.createconveyorlift.ConveyorLiftMath;
 import com.radaeli.createconveyorlift.CreateConveyorLiftCommon;
+import com.radaeli.createconveyorlift.LiftCurtain;
 import com.radaeli.createconveyorlift.neoforge.ConveyorLiftBlock;
 import com.radaeli.createconveyorlift.neoforge.ConveyorLiftBlockEntity;
+import com.radaeli.createconveyorlift.neoforge.ConveyorLiftInventory;
+import com.radaeli.createconveyorlift.neoforge.EnclosedConveyorLiftBlock;
 import com.radaeli.createconveyorlift.neoforge.ConveyorLiftItem;
 import com.radaeli.createconveyorlift.neoforge.ConveyorLiftRegistry;
 import com.radaeli.createconveyorlift.neoforge.LiftBlockProperties;
@@ -59,7 +64,7 @@ public final class ConveyorLiftGameTests {
     public static List<TestFunction> generate() {
         List<TestFunction> tests = new ArrayList<>();
         tests.add(test("placement_two_click_and_single_item_cost", 40, ConveyorLiftGameTests::placementTwoClick));
-        tests.add(test("wrench_rotate_ports_and_toggle_window", 40, ConveyorLiftGameTests::wrenchRotateAndWindow));
+        tests.add(test("wrench_rotate_ports_and_tracks", 40, ConveyorLiftGameTests::wrenchRotatePortsAndTracks));
         tests.add(test("casing_apply_swap_and_remove", 40, ConveyorLiftGameTests::casingApplySwapRemove));
         tests.add(test("kinetics_power_bottom_and_top_rotated", 60, ConveyorLiftGameTests::kineticsRotatedPorts));
         tests.add(test("vertical_transport_up_and_reverse_down", 240, ConveyorLiftGameTests::verticalTransportUpAndDown));
@@ -68,6 +73,10 @@ public final class ConveyorLiftGameTests {
         tests.add(test("sneak_wrench_dismantle_refunds", 60, ConveyorLiftGameTests::sneakWrenchDismantle));
         tests.add(test("funnel_chest_and_manual_interactions", 180, ConveyorLiftGameTests::funnelChestAndManual));
         tests.add(test("survival_break_refunds_single_lift", 60, ConveyorLiftGameTests::survivalBreakRefunds));
+        tests.add(test("enclosed_lift_window_and_refund", 40, ConveyorLiftGameTests::enclosedLift));
+        tests.add(test("cargo_rides_trays_and_stops_with_them", 200, ConveyorLiftGameTests::cargoRidesTrays));
+        tests.add(test("curtains_and_full_belt_throughput", 240, ConveyorLiftGameTests::curtainsAndThroughput));
+        tests.add(test("trays_meet_the_items_of_a_belt", 420, ConveyorLiftGameTests::traysMeetTheBelt));
         return tests;
     }
 
@@ -107,7 +116,7 @@ public final class ConveyorLiftGameTests {
         for (int i = 0; i < 5; i++) {
             BlockState state = level.getBlockState(bottomPos.above(i));
             assertTrue(helper, state.is(ConveyorLiftRegistry.CONVEYOR_LIFT_BLOCK.get()), "Missing lift segment at index " + i);
-            assertTrue(helper, state.getValue(ConveyorLiftBlock.WINDOW), "Lift must start exposed (WINDOW=true)");
+            assertTrue(helper, state.getValue(ConveyorLiftBlock.TRACK) == level.getBlockState(bottomPos).getValue(ConveyorLiftBlock.FACING), "Tracks must follow the bottom at index " + i);
             LiftBlockProperties.Part expectedPart = i == 0 ? LiftBlockProperties.Part.BOTTOM
                     : (i == 4 ? LiftBlockProperties.Part.TOP : LiftBlockProperties.Part.MIDDLE);
             assertTrue(helper, state.getValue(LiftBlockProperties.PART) == expectedPart, "Wrong part at index " + i);
@@ -117,11 +126,11 @@ public final class ConveyorLiftGameTests {
         helper.succeed();
     }
 
-    private static void wrenchRotateAndWindow(GameTestHelper helper) {
+    private static void wrenchRotatePortsAndTracks(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         ServerPlayer player = fakePlayer(helper, false);
         BlockPos bottom = helper.absolutePos(new BlockPos(5, 1, 5));
-        ConveyorLiftItem.placeLift(level, bottom, 4, Direction.NORTH, Direction.NORTH);
+        ConveyorLiftItem.placeLift(ConveyorLiftRegistry.CONVEYOR_LIFT_BLOCK.get(), level, bottom, 4, Direction.NORTH, Direction.NORTH);
 
         ItemStack wrench = new ItemStack(AllItems.WRENCH.get());
         player.setItemInHand(InteractionHand.MAIN_HAND, wrench);
@@ -135,18 +144,21 @@ public final class ConveyorLiftGameTests {
         wrenchBlock(level, player, wrench, top, false);
         assertTrue(helper, level.getBlockState(top).getValue(ConveyorLiftBlock.FACING) == Direction.SOUTH, "TOP should rotate to SOUTH");
 
-        // Wrench MIDDLE y+1 -> toggles WINDOW true -> false while y+2 remains true
+        // Wrench MIDDLE -> nothing to toggle on an open lift
         BlockPos mid1 = bottom.above(1);
         BlockPos mid2 = bottom.above(2);
-        assertTrue(helper, level.getBlockState(mid1).getValue(ConveyorLiftBlock.WINDOW), "mid1 should start WINDOW=true");
+        BlockState openMiddle = level.getBlockState(mid1);
         wrenchBlock(level, player, wrench, mid1, false);
-        assertTrue(helper, !level.getBlockState(mid1).getValue(ConveyorLiftBlock.WINDOW), "mid1 should toggle to WINDOW=false");
-        assertTrue(helper, level.getBlockState(mid2).getValue(ConveyorLiftBlock.WINDOW), "mid2 should remain WINDOW=true");
+        assertTrue(helper, level.getBlockState(mid1) == openMiddle, "An open middle segment has nothing to toggle");
+        assertTrue(helper, level.getBlockState(top).getValue(ConveyorLiftBlock.TRACK) == Direction.NORTH, "Turning the top mouth must not turn the tracks");
 
-        // Wrench BOTTOM -> NORTH -> EAST, syncing MIDDLE facing
+        // Wrench BOTTOM -> NORTH -> EAST, turning the tracks of the whole lift
         wrenchBlock(level, player, wrench, bottom, false);
         assertTrue(helper, level.getBlockState(bottom).getValue(ConveyorLiftBlock.FACING) == Direction.EAST, "BOTTOM should rotate to EAST");
         assertTrue(helper, level.getBlockState(mid1).getValue(ConveyorLiftBlock.FACING) == Direction.EAST, "MIDDLE should sync facing to EAST");
+        assertTrue(helper, level.getBlockState(mid2).getValue(ConveyorLiftBlock.TRACK) == Direction.EAST, "Tracks should follow the bottom");
+        assertTrue(helper, level.getBlockState(top).getValue(ConveyorLiftBlock.TRACK) == Direction.EAST, "Tracks inside the top should follow the bottom");
+        assertTrue(helper, level.getBlockState(top).getValue(ConveyorLiftBlock.FACING) == Direction.SOUTH, "The top mouth should stay SOUTH");
         helper.succeed();
     }
 
@@ -154,7 +166,7 @@ public final class ConveyorLiftGameTests {
         ServerLevel level = helper.getLevel();
         ServerPlayer player = fakePlayer(helper, false);
         BlockPos bottom = helper.absolutePos(new BlockPos(6, 1, 6));
-        ConveyorLiftItem.placeLift(level, bottom, 3, Direction.NORTH, Direction.SOUTH);
+        ConveyorLiftItem.placeLift(ConveyorLiftRegistry.CONVEYOR_LIFT_BLOCK.get(), level, bottom, 3, Direction.NORTH, Direction.SOUTH);
         BlockPos mid = bottom.above(1);
 
         // Apply Andesite Casing
@@ -184,12 +196,12 @@ public final class ConveyorLiftGameTests {
         ServerLevel level = helper.getLevel();
         // Lift A: bottom NORTH, top EAST (90 deg), powered from BOTTOM (motor facing WEST inverts RPM -> +64 moves UP)
         BlockPos bottomA = helper.absolutePos(new BlockPos(4, 1, 4));
-        ConveyorLiftItem.placeLift(level, bottomA, 4, Direction.NORTH, Direction.EAST);
+        ConveyorLiftItem.placeLift(ConveyorLiftRegistry.CONVEYOR_LIFT_BLOCK.get(), level, bottomA, 4, Direction.NORTH, Direction.EAST);
         placeMotor(level, bottomA.east(), Direction.WEST, 64);
 
         // Lift B: bottom NORTH, top SOUTH (180 deg), powered from TOP (motor WEST * -1 mod -> -64 moves UP)
         BlockPos bottomB = helper.absolutePos(new BlockPos(8, 1, 4));
-        ConveyorLiftItem.placeLift(level, bottomB, 4, Direction.NORTH, Direction.SOUTH);
+        ConveyorLiftItem.placeLift(ConveyorLiftRegistry.CONVEYOR_LIFT_BLOCK.get(), level, bottomB, 4, Direction.NORTH, Direction.SOUTH);
         placeMotor(level, bottomB.above(3).east(), Direction.WEST, -64);
 
         helper.runAfterDelay(15, () -> {
@@ -212,7 +224,7 @@ public final class ConveyorLiftGameTests {
         ServerLevel level = helper.getLevel();
         BlockPos bottom = helper.absolutePos(new BlockPos(5, 1, 5));
         BlockPos top = bottom.above(3);
-        ConveyorLiftItem.placeLift(level, bottom, 4, Direction.NORTH, Direction.EAST);
+        ConveyorLiftItem.placeLift(ConveyorLiftRegistry.CONVEYOR_LIFT_BLOCK.get(), level, bottom, 4, Direction.NORTH, Direction.EAST);
 
         // Top exit Depot at top.east()
         BlockPos topDepotPos = top.east();
@@ -266,7 +278,7 @@ public final class ConveyorLiftGameTests {
         // Lift at (6, 1, 6) height 3, bottom facing NORTH, top facing EAST (90 deg turn!)
         BlockPos bottom = helper.absolutePos(new BlockPos(6, 1, 6));
         BlockPos top = bottom.above(2);
-        ConveyorLiftItem.placeLift(level, bottom, 3, Direction.NORTH, Direction.EAST);
+        ConveyorLiftItem.placeLift(ConveyorLiftRegistry.CONVEYOR_LIFT_BLOCK.get(), level, bottom, 3, Direction.NORTH, Direction.EAST);
         placeMotor(level, bottom.east(), Direction.WEST, 128);
 
         // Input horizontal Belt at (6, 1, 3) -> (6, 1, 5) moving SOUTH into bottom mouth
@@ -286,7 +298,7 @@ public final class ConveyorLiftGameTests {
 
         // Separate Backpressure lift at (12, 1, 6) with solid stone wall blocking top exit
         BlockPos bpBottom = helper.absolutePos(new BlockPos(12, 1, 6));
-        ConveyorLiftItem.placeLift(level, bpBottom, 3, Direction.NORTH, Direction.NORTH);
+        ConveyorLiftItem.placeLift(ConveyorLiftRegistry.CONVEYOR_LIFT_BLOCK.get(), level, bpBottom, 3, Direction.NORTH, Direction.NORTH);
         level.setBlockAndUpdate(bpBottom.above(2).north(), Blocks.STONE.defaultBlockState());
         placeMotor(level, bpBottom.east(), Direction.WEST, 128);
 
@@ -332,7 +344,7 @@ public final class ConveyorLiftGameTests {
         ServerLevel level = helper.getLevel();
         BlockPos bottom = helper.absolutePos(new BlockPos(5, 1, 5));
         BlockPos top = bottom.above(2);
-        ConveyorLiftItem.placeLift(level, bottom, 3, Direction.NORTH, Direction.EAST);
+        ConveyorLiftItem.placeLift(ConveyorLiftRegistry.CONVEYOR_LIFT_BLOCK.get(), level, bottom, 3, Direction.NORTH, Direction.EAST);
         placeMotor(level, bottom.east(), Direction.WEST, 128);
 
         ItemStack pkg = PackageItem.containing(List.of(new ItemStack(Items.REDSTONE, 16)));
@@ -361,7 +373,7 @@ public final class ConveyorLiftGameTests {
         ServerLevel level = helper.getLevel();
         ServerPlayer player = fakePlayer(helper, false);
         BlockPos bottom = helper.absolutePos(new BlockPos(5, 1, 5));
-        ConveyorLiftItem.placeLift(level, bottom, 4, Direction.NORTH, Direction.SOUTH);
+        ConveyorLiftItem.placeLift(ConveyorLiftRegistry.CONVEYOR_LIFT_BLOCK.get(), level, bottom, 4, Direction.NORTH, Direction.SOUTH);
 
         // Apply 1 Andesite Casing + 1 Brass Casing
         level.setBlock(bottom.above(1), level.getBlockState(bottom.above(1)).setValue(LiftBlockProperties.CASING, LiftBlockProperties.Casing.ANDESITE), 3);
@@ -396,7 +408,7 @@ public final class ConveyorLiftGameTests {
         // Part A: Lift -> Andesite Funnel -> Chest
         BlockPos bottom = helper.absolutePos(new BlockPos(5, 1, 5));
         BlockPos top = bottom.above(2);
-        ConveyorLiftItem.placeLift(level, bottom, 3, Direction.NORTH, Direction.EAST);
+        ConveyorLiftItem.placeLift(ConveyorLiftRegistry.CONVEYOR_LIFT_BLOCK.get(), level, bottom, 3, Direction.NORTH, Direction.EAST);
         placeMotor(level, bottom.east(), Direction.WEST, 128);
 
         BlockPos funnelPos = top.east();
@@ -414,7 +426,7 @@ public final class ConveyorLiftGameTests {
 
         // Part B: Idle lift manual insert & empty-hand extract
         BlockPos idleBottom = helper.absolutePos(new BlockPos(10, 1, 5));
-        ConveyorLiftItem.placeLift(level, idleBottom, 3, Direction.NORTH, Direction.NORTH);
+        ConveyorLiftItem.placeLift(ConveyorLiftRegistry.CONVEYOR_LIFT_BLOCK.get(), level, idleBottom, 3, Direction.NORTH, Direction.NORTH);
         ItemStack coal = new ItemStack(Items.COAL, 4);
         player.setItemInHand(InteractionHand.MAIN_HAND, coal);
         rightClickBlock(level, player, InteractionHand.MAIN_HAND, idleBottom);
@@ -444,7 +456,7 @@ public final class ConveyorLiftGameTests {
         ServerLevel level = helper.getLevel();
         ServerPlayer player = fakePlayer(helper, false);
         BlockPos bottom = helper.absolutePos(new BlockPos(5, 1, 5));
-        ConveyorLiftItem.placeLift(level, bottom, 4, Direction.NORTH, Direction.EAST);
+        ConveyorLiftItem.placeLift(ConveyorLiftRegistry.CONVEYOR_LIFT_BLOCK.get(), level, bottom, 4, Direction.NORTH, Direction.EAST);
 
         level.setBlock(bottom.above(1), level.getBlockState(bottom.above(1)).setValue(LiftBlockProperties.CASING, LiftBlockProperties.Casing.ANDESITE), 3);
         ConveyorLiftBlockEntity ctrl = (ConveyorLiftBlockEntity) level.getBlockEntity(bottom);
@@ -467,6 +479,188 @@ public final class ConveyorLiftGameTests {
         assertTrue(helper, casingDrops == 1, "Expected 1 Andesite Casing drop, got " + casingDrops);
         assertTrue(helper, quartzDrops == 2, "Expected 2 Quartz drops, got " + quartzDrops);
         helper.succeed();
+    }
+
+    private static void enclosedLift(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer player = fakePlayer(helper, false);
+        EnclosedConveyorLiftBlock enclosed = ConveyorLiftRegistry.ENCLOSED_CONVEYOR_LIFT_BLOCK.get();
+        ItemStack stack = new ItemStack(enclosed, 1);
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        BlockPos floor = helper.absolutePos(new BlockPos(4, 1, 4));
+        level.setBlockAndUpdate(floor, Blocks.STONE.defaultBlockState());
+        BlockPos topSupport = helper.absolutePos(new BlockPos(4, 5, 3));
+        level.setBlockAndUpdate(topSupport, Blocks.STONE.defaultBlockState());
+        useItem(level, player, stack, floor, Direction.UP);
+        useItem(level, player, stack, topSupport, Direction.SOUTH);
+
+        BlockPos bottom = floor.above();
+        for (int i = 0; i < 4; i++) {
+            BlockState state = level.getBlockState(bottom.above(i));
+            assertTrue(helper, state.is(enclosed), "Enclosed item must place enclosed segments, index " + i);
+            assertTrue(helper, level.getBlockEntity(bottom.above(i)) instanceof ConveyorLiftBlockEntity, "Block entity missing at " + i);
+            assertTrue(helper, state.getValue(EnclosedConveyorLiftBlock.HOOD) == (i == 1), "Only the segment above the bottom holds its mouth, index " + i);
+        }
+
+        // The Wrench swaps glass for a closed wall, one segment at a time
+        ItemStack wrench = new ItemStack(AllItems.WRENCH.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, wrench);
+        BlockPos mid = bottom.above(1);
+        assertTrue(helper, level.getBlockState(mid).getValue(EnclosedConveyorLiftBlock.WINDOW), "Starts with glass");
+        wrenchBlock(level, player, wrench, mid, false);
+        assertTrue(helper, !level.getBlockState(mid).getValue(EnclosedConveyorLiftBlock.WINDOW), "Wrench closes the window");
+        assertTrue(helper, level.getBlockState(mid.above()).getValue(EnclosedConveyorLiftBlock.WINDOW), "The next segment keeps its window");
+        wrenchBlock(level, player, wrench, mid, false);
+        assertTrue(helper, level.getBlockState(mid).getValue(EnclosedConveyorLiftBlock.WINDOW), "Wrench opens the window again");
+
+        wrenchBlock(level, player, wrench, mid, true);
+        assertTrue(helper, level.getBlockState(bottom).isAir(), "Sneak + Wrench dismantles the enclosed lift");
+        assertTrue(helper, countItem(player, enclosed.asItem()) == 1, "The enclosed lift gives its own item back");
+        assertTrue(helper, countItem(player, ConveyorLiftRegistry.CONVEYOR_LIFT_BLOCK.get().asItem()) == 0, "And not the open one");
+        helper.succeed();
+    }
+
+    /** Cargo must be on a tray whenever it is not standing in a mouth, also while the lift is blocked. */
+    private static void cargoRidesTrays(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        int height = 5;
+        BlockPos bottom = helper.absolutePos(new BlockPos(6, 1, 6));
+        ConveyorLiftItem.placeLift(ConveyorLiftRegistry.CONVEYOR_LIFT_BLOCK.get(), level, bottom, height, Direction.NORTH, Direction.EAST);
+        placeMotor(level, bottom.east(), Direction.WEST, 96);
+        BlockPos barrier = bottom.above(height - 1).east();
+        level.setBlockAndUpdate(barrier, Blocks.STONE.defaultBlockState());
+
+        int[] inserted = {0};
+        float[] blockedPhase = {Float.NaN};
+        helper.onEachTick(() -> {
+            if (!(level.getBlockEntity(bottom) instanceof ConveyorLiftBlockEntity lift)) {
+                return;
+            }
+            DirectBeltInputBehaviour input = BlockEntityBehaviour.get(level, bottom, DirectBeltInputBehaviour.TYPE);
+            if (inserted[0] < 4 && input != null && input.canInsertFromSide(Direction.SOUTH) && !input.isOccupied(Direction.SOUTH)
+                    && input.handleInsertion(new TransportedItemStack(new ItemStack(Items.IRON_INGOT)), Direction.SOUTH, false).isEmpty()) {
+                inserted[0]++;
+            }
+            float phase = lift.getInventory().trayPhase(1.0f);
+            for (TransportedItemStack cargo : lift.getInventory().getItems()) {
+                if (cargo.sideOffset != 0.0f) {
+                    continue;
+                }
+                float distance = cargo.beltPosition - ConveyorLiftCircuit.portPosition(true, height);
+                float offTray = ConveyorLiftCircuit.phaseDifference(phase, distance);
+                assertTrue(helper, Math.abs(offTray) < 0.002f, "Cargo is " + offTray + " blocks off its tray");
+                double surface = ConveyorLiftCircuit.trayPose(distance, height).y() + ConveyorLiftCircuit.SURFACE;
+                double shown = lift.getInventory().cargoPosition(cargo, 1.0f).y;
+                assertTrue(helper, Math.abs(shown - surface) < 0.002, "Cargo floats " + (shown - surface) + " blocks above its tray");
+            }
+        });
+
+        helper.runAfterDelay(110, () -> {
+            ConveyorLiftBlockEntity lift = (ConveyorLiftBlockEntity) level.getBlockEntity(bottom);
+            assertTrue(helper, inserted[0] == 4, "The lift should have taken 4 items, took " + inserted[0]);
+            assertTrue(helper, lift != null && lift.getInventory().getItemCount() == 4, "A blocked lift must keep its cargo");
+            blockedPhase[0] = lift.getInventory().trayPhase(1.0f);
+        });
+        helper.runAfterDelay(120, () -> {
+            ConveyorLiftBlockEntity lift = (ConveyorLiftBlockEntity) level.getBlockEntity(bottom);
+            assertTrue(helper, lift != null && lift.getInventory().trayPhase(1.0f) == blockedPhase[0], "Trays must stop with the cargo while the exit is blocked");
+            level.setBlockAndUpdate(barrier, Blocks.AIR.defaultBlockState());
+        });
+        helper.runAfterDelay(170, () -> {
+            ConveyorLiftBlockEntity lift = (ConveyorLiftBlockEntity) level.getBlockEntity(bottom);
+            assertTrue(helper, lift != null && lift.getInventory().getItemCount() == 0, "All cargo should leave once the exit is free");
+            helper.succeed();
+        });
+    }
+
+    private static void curtainsAndThroughput(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        int height = 3;
+        int rpm = 128;
+        BlockPos bottom = helper.absolutePos(new BlockPos(6, 1, 6));
+        ConveyorLiftItem.placeLift(ConveyorLiftRegistry.CONVEYOR_LIFT_BLOCK.get(), level, bottom, height, Direction.NORTH, Direction.SOUTH);
+        placeMotor(level, bottom.east(), Direction.WEST, rpm);
+
+        int[] inserted = {0};
+        helper.onEachTick(() -> {
+            DirectBeltInputBehaviour input = BlockEntityBehaviour.get(level, bottom, DirectBeltInputBehaviour.TYPE);
+            if (helper.getTick() < 12 || input == null || !input.canInsertFromSide(Direction.SOUTH) || input.isOccupied(Direction.SOUTH)) {
+                return;
+            }
+            LiftCurtain curtain = ((ConveyorLiftBlockEntity) level.getBlockEntity(bottom)).getInventory().curtain(true);
+            int before = curtain.pushes();
+            input.handleInsertion(new TransportedItemStack(new ItemStack(Items.COBBLESTONE)), Direction.SOUTH, false);
+            assertTrue(helper, curtain.pushes() != before && (curtain.pushes() & 1) == 1, "Cargo going in must push the curtain inwards");
+            inserted[0]++;
+        });
+        helper.runAfterDelay(212, () -> {
+            ConveyorLiftInventory inventory = ((ConveyorLiftBlockEntity) level.getBlockEntity(bottom)).getInventory();
+            int left = inserted[0] - inventory.getItemCount();
+            int pushes = inventory.curtain(false).pushes();
+            assertTrue(helper, pushes >> 1 == left && (pushes & 1) == 0, "Every item going out must push the curtain outwards, " + (pushes >> 1) + " pushes for " + left + " items");
+            // A full belt carries one item per block, so this is what arrives in 200 ticks.
+            float belt = 200 * ConveyorLiftMath.beltLinearSpeed(rpm);
+            assertTrue(helper, inserted[0] >= belt * 0.97f, "The lift must keep up with a full belt: took " + inserted[0] + " of " + belt);
+            helper.succeed();
+        });
+    }
+
+    /** Lifts and belts at the same speed: one full belt, one with gaps, and one that feeds the top of a lift going down. */
+    private static void traysMeetTheBelt(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        int height = 3;
+        int rpm = 32;
+        float[] gaps = {1.0f, 1.5f, 1.0f};
+        BlockPos[] bottoms = new BlockPos[gaps.length];
+        BlockPos[] feeds = new BlockPos[gaps.length];
+        for (int i = 0; i < gaps.length; i++) {
+            boolean up = i < 2;
+            bottoms[i] = helper.absolutePos(new BlockPos(3 + 4 * i, 1, 7));
+            ConveyorLiftItem.placeLift(ConveyorLiftRegistry.CONVEYOR_LIFT_BLOCK.get(), level, bottoms[i], height,
+                    up ? Direction.NORTH : Direction.SOUTH, up ? Direction.SOUTH : Direction.NORTH);
+            BlockPos entry = up ? bottoms[i] : bottoms[i].above(height - 1);
+            feeds[i] = entry.north(4);
+            placeHorizontalBelt(level, feeds[i], entry.north(), Direction.Axis.X);
+            placeMotor(level, feeds[i].east(), Direction.WEST, -rpm);
+            placeMotor(level, bottoms[i].east(), Direction.WEST, rpm);
+        }
+
+        int[] sent = new int[gaps.length];
+        int[] taken = new int[gaps.length];
+        int[] waited = new int[gaps.length];
+        float[] next = new float[gaps.length];
+        helper.onEachTick(() -> {
+            if (helper.getTick() < 15) {
+                return;
+            }
+            for (int i = 0; i < gaps.length; i++) {
+                DirectBeltInputBehaviour feed = BlockEntityBehaviour.get(level, feeds[i], DirectBeltInputBehaviour.TYPE);
+                if (helper.getTick() >= next[i] && feed != null && !feed.isOccupied(Direction.SOUTH)
+                        && feed.handleInsertion(new TransportedItemStack(new ItemStack(Items.IRON_INGOT)), Direction.SOUTH, false).isEmpty()) {
+                    next[i] = helper.getTick() + gaps[i] / ConveyorLiftMath.beltLinearSpeed(rpm);
+                    sent[i]++;
+                }
+                ConveyorLiftBlockEntity lift = (ConveyorLiftBlockEntity) level.getBlockEntity(bottoms[i]);
+                boolean up = lift.isMovingUp();
+                assertTrue(helper, up == i < 2, "Lift " + i + " moves the wrong way");
+                boolean waiting = lift.getInventory().getItems().stream().anyMatch(item -> item.sideOffset != 0.0f
+                        && ConveyorLiftCircuit.isNearTop(item.beltPosition, height) != up);
+                if (waiting) {
+                    waited[i]++;
+                    assertTrue(helper, taken[i] < 2 || waited[i] <= 2,
+                            "Item " + taken[i] + " of lift " + i + " has waited " + waited[i] + " ticks for a tray");
+                } else if (waited[i] > 0) {
+                    waited[i] = 0;
+                    taken[i]++;
+                }
+            }
+        });
+        helper.runAfterDelay(400, () -> {
+            for (int i = 0; i < gaps.length; i++) {
+                assertTrue(helper, sent[i] > 12 && taken[i] >= sent[i] - 6, "Lift " + i + " took " + taken[i] + " of " + sent[i] + " items");
+            }
+            helper.succeed();
+        });
     }
 
     // --- Helpers ---

@@ -4,9 +4,6 @@ package com.radaeli.createconveyorlift;
  * Pure Java domain math shared across NeoForge 1.21.1, Forge 1.20.1, and Fabric 1.20.1.
  */
 public final class ConveyorLiftMath {
-    private static final float FOLD_START_MARGIN = 0.15f;
-    private static final float FOLD_END_MARGIN = 0.55f;
-
     private ConveyorLiftMath() {
     }
 
@@ -47,77 +44,6 @@ public final class ConveyorLiftMath {
     }
 
     /**
-     * Computes the folding shelf pitch angle in degrees for a shelf at vertical position {@code yPos}
-     * in a lift of total block height {@code height}.
-     * <ul>
-     *   <li>{@code 0.0f}: horizontal deployed shelf carrying items/packages</li>
-     *   <li>{@code -90.0f}: folded down against the rear track inside the bottom hood</li>
-     *   <li>{@code +90.0f}: folded up against the rear track inside the top hood</li>
-     * </ul>
-     */
-    public static float shelfFoldAngleDegrees(float yPos, int height) {
-        if (height < ConveyorLiftConfigValues.MIN_HEIGHT) {
-            return 0.0f;
-        }
-        float bottomBlend = smoothStep(FOLD_START_MARGIN, FOLD_END_MARGIN, yPos);
-        if (bottomBlend < 1.0f) {
-            return -90.0f * (1.0f - bottomBlend);
-        }
-        float topStart = height - FOLD_END_MARGIN;
-        float topEnd = height - FOLD_START_MARGIN;
-        float topBlend = smoothStep(topStart, topEnd, yPos);
-        if (topBlend > 0.0f) {
-            return 90.0f * topBlend;
-        }
-        return 0.0f;
-    }
-
-    /**
-     * Computes the wrapped vertical position of shelf {@code shelfIndex} in [0, height)
-     * given a continuous {@code scrollDistance} in blocks.
-     */
-    public static float wrappedShelfPosition(int shelfIndex, float shelfSpacing, float scrollDistance, int height) {
-        float span = Math.max((float) ConveyorLiftConfigValues.MIN_HEIGHT, (float) height);
-        float raw = shelfIndex * shelfSpacing + scrollDistance;
-        float mod = raw % span;
-        return mod < 0.0f ? mod + span : mod;
-    }
-
-    /**
-     * Checks whether a new item can be inserted at {@code entryPosition} without violating
-     * {@code minSpacing} against existing items.
-     */
-    public static boolean hasClearance(float[] existingPositions, float entryPosition, float minSpacing) {
-        for (float existing : existingPositions) {
-            if (Math.abs(existing - entryPosition) < minSpacing) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    /**
-     * Computes the maximum distance an item at {@code currentPos} can advance during a tick
-     * without passing a blocking item ahead or crossing the exit threshold.
-     */
-    public static float clampAdvance(float currentPos, float delta, float blockingAheadPos, boolean movingUp, float minSpacing) {
-        float target = currentPos + delta;
-        if (movingUp) {
-            if (blockingAheadPos > currentPos) {
-                float maxAllowed = blockingAheadPos - minSpacing;
-                return Math.max(currentPos, Math.min(target, maxAllowed));
-            }
-            return target;
-        } else {
-            if (blockingAheadPos < currentPos) {
-                float minAllowed = blockingAheadPos + minSpacing;
-                return Math.min(currentPos, Math.max(target, minAllowed));
-            }
-            return target;
-        }
-    }
-
-    /**
      * Validates a two-click vertical placement between start and end coordinates.
      */
     public static ColumnSpan validateSpan(int x1, int y1, int z1, int x2, int y2, int z2, int maxHeight) {
@@ -134,14 +60,6 @@ public final class ConveyorLiftMath {
             return ColumnSpan.invalid("create_conveyor_lift.placement.too_tall");
         }
         return new ColumnSpan(true, x1, bottomY, topY, z1, height, y2 >= y1, null);
-    }
-
-    private static float smoothStep(float edge0, float edge1, float x) {
-        if (edge1 <= edge0) {
-            return x < edge0 ? 0.0f : 1.0f;
-        }
-        float t = Math.max(0.0f, Math.min(1.0f, (x - edge0) / (edge1 - edge0)));
-        return t * t * (3.0f - 2.0f * t);
     }
 
     public record ColumnSpan(
