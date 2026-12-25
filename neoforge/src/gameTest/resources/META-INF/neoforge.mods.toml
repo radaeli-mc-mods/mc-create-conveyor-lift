@@ -1,0 +1,15 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="create_conveyor_lift_tests"
+version="1"
+displayName="Create: Conveyor Lift GameTests"
+
+[[dependencies.create_conveyor_lift_tests]]
+modId="create_conveyor_lift"
+type="required"
+versionRange="[0,)"
+ordering="AFTER"
+side="BOTH"

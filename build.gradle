@@ -87,6 +87,30 @@ tasks.register('runServer') {
     dependsOn 'runNeoForgeServer'
 }
 
+tasks.register('runForgeGameTests') {
+    group = 'verification'
+    description = 'Runs Forge 1.20.1 server GameTests.'
+    dependsOn ':forge1201:runGameTestServer'
+}
+
+tasks.register('runFabricGameTests') {
+    group = 'verification'
+    description = 'Runs Fabric 1.20.1 server GameTests.'
+    dependsOn ':fabric1201:runGameTestServer'
+}
+
+tasks.register('runNeoForgeGameTests') {
+    group = 'verification'
+    description = 'Runs NeoForge 1.21.1 server GameTests.'
+    dependsOn ':neoforge:runGameTestServer'
+}
+
+tasks.register('runAllGameTests') {
+    group = 'verification'
+    description = 'Runs server GameTests sequentially across Forge 1.20.1, Fabric 1.20.1, and NeoForge 1.21.1.'
+    dependsOn 'runForgeGameTests', 'runFabricGameTests', 'runNeoForgeGameTests'
+}
+
 tasks.named('build') {
     dependsOn 'buildAll'
 }
@@ -104,4 +128,6 @@ gradle.projectsEvaluated {
     project(':neoforge').tasks.named('build') { mustRunAfter ':fabric1201:build' }
     project(':fabric1201').tasks.named('check') { mustRunAfter ':forge1201:check' }
     project(':neoforge').tasks.named('check') { mustRunAfter ':fabric1201:check' }
+    project(':fabric1201').tasks.named('runGameTestServer') { mustRunAfter ':forge1201:runGameTestServer' }
+    project(':neoforge').tasks.named('runGameTestServer') { mustRunAfter ':fabric1201:runGameTestServer' }
 }

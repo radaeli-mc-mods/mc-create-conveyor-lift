@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "create_conveyor_lift_tests",
+  "version": "1",
+  "name": "Create: Conveyor Lift GameTests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": [
+      "com.radaeli.createconveyorlift.tests.TestPlatform1201"
+    ]
+  },
+  "mixins": [
+    {
+      "config": "create_conveyor_lift.fabric.tests.mixins.json",
+      "environment": "server"
+    }
+  ],
+  "depends": {
+    "create_conveyor_lift": "*"
+  }
+}

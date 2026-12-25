@@ -1,4 +1,5 @@
 import groovy.json.JsonSlurper
+import groovy.xml.XmlSlurper
 import java.security.MessageDigest
 import java.util.zip.ZipFile
 import org.gradle.api.artifacts.transform.TransformAction
@@ -76,12 +77,43 @@ java {
     withSourcesJar()
 }
 
+def gameTestReport = layout.buildDirectory.file('reports/gametest/fabric.xml')
+
 loom {
     splitEnvironmentSourceSets()
+}
+
+sourceSets {
+    main {
+        java.srcDir rootProject.file('common/src/main/java')
+        java.srcDir rootProject.file('shared1201/src/main/java')
+        resources.srcDir rootProject.file('common/src/main/resources')
+        resources.srcDir rootProject.file('shared1201/src/main/resources')
+    }
+    client {
+        java.srcDir rootProject.file('shared1201/src/client/java')
+    }
+    gameTest {
+        java.srcDir rootProject.file('shared1201/src/gameTest/java')
+        resources.srcDir rootProject.file('common/src/gameTest/resources')
+        compileClasspath += main.output + main.compileClasspath
+        runtimeClasspath += main.output + main.runtimeClasspath
+    }
+    mathTest {
+        java.srcDir rootProject.file('common/src/test/java')
+        compileClasspath += main.output
+        runtimeClasspath += main.output
+    }
+}
+
+loom {
     mods {
         "${mod_id}" {
             sourceSet sourceSets.main
             sourceSet sourceSets.client
+        }
+        "${mod_id}_tests" {
+            sourceSet sourceSets.gameTest
         }
     }
     runs {
@@ -92,17 +124,15 @@ loom {
             runDir 'runs/server'
             programArg '--nogui'
         }
-    }
-}
-
-sourceSets {
-    main {
-        java.srcDir rootProject.file('common/src/main/java')
-        java.srcDir rootProject.file('shared1201/src/main/java')
-        resources.srcDir rootProject.file('common/src/main/resources')
-    }
-    client {
-        java.srcDir rootProject.file('shared1201/src/client/java')
+        gameTestServer {
+            server()
+            source sourceSets.gameTest
+            runDir 'build/gametest'
+            vmArg '-Dfabric-api.gametest'
+            vmArg '-Dcreate_conveyor_lift.onlyOwnGameTests=true'
+            vmArg "-Dfabric-api.gametest.report-file=${gameTestReport.get().asFile.absolutePath}"
+            programArg '--nogui'
+        }
     }
 }
 
@@ -183,4 +213,67 @@ tasks.withType(JavaCompile).configureEach {
 
 tasks.withType(JavaExec).configureEach {
     javaLauncher.set(javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(java_version as int) })
+}
+
+tasks.named('runGameTestServer') {
+    timeout = java.time.Duration.ofMinutes(8)
+    def report = gameTestReport.get().asFile
+    doFirst {
+        report.parentFile.mkdirs()
+        if (report.exists() && !report.delete()) {
+            throw new GradleException("Could not clear ${report}")
+        }
+    }
+    doLast {
+        if (!report.isFile()) {
+            throw new GradleException("Fabric GameTest did not write ${report}")
+        }
+        def cases = new XmlSlurper().parse(report).depthFirst().findAll {
+            it.name() == 'testcase' && it.@name.text().startsWith('create_conveyor_lift.')
+        }
+        if (!cases || cases.any { it.failure.size() || it.error.size() }) {
+            throw new GradleException("Create: Conveyor Lift Fabric GameTests failed or were absent in ${report}")
+        }
+        logger.lifecycle("Verified ${cases.size()} Create: Conveyor Lift Fabric GameTests")
+    }
+}
+
+tasks.register('mathTest', JavaExec) {
+    group = 'verification'
+    description = 'Runs shared pure-Java Conveyor Lift math and invariant unit tests.'
+    dependsOn tasks.named('mathTestClasses')
+    classpath = sourceSets.mathTest.runtimeClasspath
+    mainClass = 'com.radaeli.createconveyorlift.ConveyorLiftMathTests'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(java_version as int) }
+}
+
+def remapped = tasks.named('remapJar')
+tasks.register('verifyArtifact') {
+    group = 'verification'
+    dependsOn remapped
+    inputs.file(remapped.flatMap { it.archiveFile })
+    doLast {
+        new ZipFile(remapped.get().archiveFile.get().asFile).withCloseable { zip ->
+            def required = [
+                'fabric.mod.json',
+                'assets/create_conveyor_lift/lang/en_us.json',
+                'assets/create_conveyor_lift/lang/pt_br.json',
+                'assets/create_conveyor_lift/blockstates/conveyor_lift.json',
+                'assets/create_conveyor_lift/models/block/conveyor_lift/bottom.json',
+                'assets/create_conveyor_lift/models/block/conveyor_lift/shelf.json',
+                'data/create_conveyor_lift/recipes/conveyor_lift.json',
+                'com/radaeli/createconveyorlift/ConveyorLiftMath.class',
+                'com/radaeli/createconveyorlift/shared1201/ConveyorLiftBlock1201.class',
+                'com/radaeli/createconveyorlift/fabric1201/CreateConveyorLiftFabric.class',
+                'com/radaeli/createconveyorlift/fabric1201/client/CreateConveyorLiftFabricClient.class'
+            ]
+            required.each { assert zip.getEntry(it) != null : "Missing ${it} in Fabric JAR" }
+            assert zip.entries().toList().every { !it.name.contains('/tests/') } : 'Test classes leaked into Fabric JAR'
+            logger.lifecycle("Verified Fabric 1.20.1 distribution artifact")
+        }
+    }
+}
+
+tasks.named('check') {
+    dependsOn 'mathTest', 'verifyArtifact'
 }

@@ -1,4 +1,17 @@
 {
   "itemGroup.create_conveyor_lift": "Create: Conveyor Lift",
-  "itemGroup.create_conveyor_lift.main": "Create: Conveyor Lift"
+  "block.create_conveyor_lift.conveyor_lift": "Conveyor Lift",
+  "item.create_conveyor_lift.conveyor_lift": "Conveyor Lift",
+  "create_conveyor_lift.placement.first_set": "Start port set. Click vertically to place the end port.",
+  "create_conveyor_lift.placement.cancelled": "Conveyor Lift placement cancelled.",
+  "create_conveyor_lift.placement.not_vertical": "Conveyor Lift endpoints must align vertically.",
+  "create_conveyor_lift.placement.too_short": "Conveyor Lift must be at least 2 blocks tall.",
+  "create_conveyor_lift.placement.too_tall": "Conveyor Lift exceeds maximum height (%s blocks).",
+  "create_conveyor_lift.placement.obstructed": "Conveyor Lift path is obstructed.",
+  "create_conveyor_lift.goggles.header": "Conveyor Lift Info:",
+  "create_conveyor_lift.goggles.direction_up": "Moving Upward",
+  "create_conveyor_lift.goggles.direction_down": "Moving Downward",
+  "create_conveyor_lift.goggles.idle": "Idle (0 RPM)",
+  "create_conveyor_lift.goggles.height": "Height: %s blocks",
+  "create_conveyor_lift.goggles.items": "Items in transit: %s"
 }

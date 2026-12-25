@@ -1,0 +1,63 @@
+{
+  "variants": {
+    "part=bottom,facing=north,casing=none": { "model": "create_conveyor_lift:block/conveyor_lift/bottom" },
+    "part=bottom,facing=east,casing=none": { "model": "create_conveyor_lift:block/conveyor_lift/bottom", "y": 90 },
+    "part=bottom,facing=south,casing=none": { "model": "create_conveyor_lift:block/conveyor_lift/bottom", "y": 180 },
+    "part=bottom,facing=west,casing=none": { "model": "create_conveyor_lift:block/conveyor_lift/bottom", "y": 270 },
+
+    "part=bottom,facing=north,casing=andesite": { "model": "create_conveyor_lift:block/conveyor_lift/bottom_andesite" },
+    "part=bottom,facing=east,casing=andesite": { "model": "create_conveyor_lift:block/conveyor_lift/bottom_andesite", "y": 90 },
+    "part=bottom,facing=south,casing=andesite": { "model": "create_conveyor_lift:block/conveyor_lift/bottom_andesite", "y": 180 },
+    "part=bottom,facing=west,casing=andesite": { "model": "create_conveyor_lift:block/conveyor_lift/bottom_andesite", "y": 270 },
+
+    "part=bottom,facing=north,casing=brass": { "model": "create_conveyor_lift:block/conveyor_lift/bottom_brass" },
+    "part=bottom,facing=east,casing=brass": { "model": "create_conveyor_lift:block/conveyor_lift/bottom_brass", "y": 90 },
+    "part=bottom,facing=south,casing=brass": { "model": "create_conveyor_lift:block/conveyor_lift/bottom_brass", "y": 180 },
+    "part=bottom,facing=west,casing=brass": { "model": "create_conveyor_lift:block/conveyor_lift/bottom_brass", "y": 270 },
+
+    "part=top,facing=north,casing=none": { "model": "create_conveyor_lift:block/conveyor_lift/top" },
+    "part=top,facing=east,casing=none": { "model": "create_conveyor_lift:block/conveyor_lift/top", "y": 90 },
+    "part=top,facing=south,casing=none": { "model": "create_conveyor_lift:block/conveyor_lift/top", "y": 180 },
+    "part=top,facing=west,casing=none": { "model": "create_conveyor_lift:block/conveyor_lift/top", "y": 270 },
+
+    "part=top,facing=north,casing=andesite": { "model": "create_conveyor_lift:block/conveyor_lift/top_andesite" },
+    "part=top,facing=east,casing=andesite": { "model": "create_conveyor_lift:block/conveyor_lift/top_andesite", "y": 90 },
+    "part=top,facing=south,casing=andesite": { "model": "create_conveyor_lift:block/conveyor_lift/top_andesite", "y": 180 },
+    "part=top,facing=west,casing=andesite": { "model": "create_conveyor_lift:block/conveyor_lift/top_andesite", "y": 270 },
+
+    "part=top,facing=north,casing=brass": { "model": "create_conveyor_lift:block/conveyor_lift/top_brass" },
+    "part=top,facing=east,casing=brass": { "model": "create_conveyor_lift:block/conveyor_lift/top_brass", "y": 90 },
+    "part=top,facing=south,casing=brass": { "model": "create_conveyor_lift:block/conveyor_lift/top_brass", "y": 180 },
+    "part=top,facing=west,casing=brass": { "model": "create_conveyor_lift:block/conveyor_lift/top_brass", "y": 270 },
+
+    "part=middle,facing=north,window=true,casing=none": { "model": "create_conveyor_lift:block/conveyor_lift/middle_window" },
+    "part=middle,facing=east,window=true,casing=none": { "model": "create_conveyor_lift:block/conveyor_lift/middle_window", "y": 90 },
+    "part=middle,facing=south,window=true,casing=none": { "model": "create_conveyor_lift:block/conveyor_lift/middle_window", "y": 180 },
+    "part=middle,facing=west,window=true,casing=none": { "model": "create_conveyor_lift:block/conveyor_lift/middle_window", "y": 270 },
+
+    "part=middle,facing=north,window=true,casing=andesite": { "model": "create_conveyor_lift:block/conveyor_lift/middle_window_andesite" },
+    "part=middle,facing=east,window=true,casing=andesite": { "model": "create_conveyor_lift:block/conveyor_lift/middle_window_andesite", "y": 90 },
+    "part=middle,facing=south,window=true,casing=andesite": { "model": "create_conveyor_lift:block/conveyor_lift/middle_window_andesite", "y": 180 },
+    "part=middle,facing=west,window=true,casing=andesite": { "model": "create_conveyor_lift:block/conveyor_lift/middle_window_andesite", "y": 270 },
+
+    "part=middle,facing=north,window=true,casing=brass": { "model": "create_conveyor_lift:block/conveyor_lift/middle_window_brass" },
+    "part=middle,facing=east,window=true,casing=brass": { "model": "create_conveyor_lift:block/conveyor_lift/middle_window_brass", "y": 90 },
+    "part=middle,facing=south,window=true,casing=brass": { "model": "create_conveyor_lift:block/conveyor_lift/middle_window_brass", "y": 180 },
+    "part=middle,facing=west,window=true,casing=brass": { "model": "create_conveyor_lift:block/conveyor_lift/middle_window_brass", "y": 270 },
+
+    "part=middle,facing=north,window=false,casing=none": { "model": "create_conveyor_lift:block/conveyor_lift/middle_closed" },
+    "part=middle,facing=east,window=false,casing=none": { "model": "create_conveyor_lift:block/conveyor_lift/middle_closed", "y": 90 },
+    "part=middle,facing=south,window=false,casing=none": { "model": "create_conveyor_lift:block/conveyor_lift/middle_closed", "y": 180 },
+    "part=middle,facing=west,window=false,casing=none": { "model": "create_conveyor_lift:block/conveyor_lift/middle_closed", "y": 270 },
+
+    "part=middle,facing=north,window=false,casing=andesite": { "model": "create_conveyor_lift:block/conveyor_lift/middle_closed_andesite" },
+    "part=middle,facing=east,window=false,casing=andesite": { "model": "create_conveyor_lift:block/conveyor_lift/middle_closed_andesite", "y": 90 },
+    "part=middle,facing=south,window=false,casing=andesite": { "model": "create_conveyor_lift:block/conveyor_lift/middle_closed_andesite", "y": 180 },
+    "part=middle,facing=west,window=false,casing=andesite": { "model": "create_conveyor_lift:block/conveyor_lift/middle_closed_andesite", "y": 270 },
+
+    "part=middle,facing=north,window=false,casing=brass": { "model": "create_conveyor_lift:block/conveyor_lift/middle_closed_brass" },
+    "part=middle,facing=east,window=false,casing=brass": { "model": "create_conveyor_lift:block/conveyor_lift/middle_closed_brass", "y": 90 },
+    "part=middle,facing=south,window=false,casing=brass": { "model": "create_conveyor_lift:block/conveyor_lift/middle_closed_brass", "y": 180 },
+    "part=middle,facing=west,window=false,casing=brass": { "model": "create_conveyor_lift:block/conveyor_lift/middle_closed_brass", "y": 270 }
+  }
+}

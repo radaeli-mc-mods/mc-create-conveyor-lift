@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ABA",
+    "SCS",
+    "ABA"
+  ],
+  "key": {
+    "A": { "item": "create:andesite_alloy" },
+    "B": { "item": "create:belt_connector" },
+    "S": { "item": "create:shaft" },
+    "C": { "item": "create:chute" }
+  },
+  "result": {
+    "id": "create_conveyor_lift:conveyor_lift",
+    "count": 1
+  }
+}

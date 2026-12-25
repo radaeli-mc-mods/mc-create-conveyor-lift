@@ -21,8 +21,22 @@ java {
     withSourcesJar()
 }
 
-sourceSets.main.java.srcDir rootProject.file('common/src/main/java')
-sourceSets.main.resources.srcDir rootProject.file('common/src/main/resources')
+sourceSets {
+    main {
+        java.srcDir rootProject.file('common/src/main/java')
+        resources.srcDir rootProject.file('common/src/main/resources')
+    }
+    gameTest {
+        resources.srcDir rootProject.file('common/src/gameTest/resources')
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+    }
+    mathTest {
+        java.srcDir rootProject.file('common/src/test/java')
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
 
 repositories {
     mavenCentral()
@@ -54,12 +68,26 @@ neoForge {
             gameDirectory = project.file('runs/server')
             programArgument '--nogui'
         }
+        gameTestServer {
+            type = 'gameTestServer'
+            gameDirectory = project.file('build/gametest')
+            systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
+        }
     }
 
     mods {
         "${mod_id}" {
             sourceSet sourceSets.main
         }
+        "${mod_id}_tests" {
+            sourceSet sourceSets.gameTest
+        }
+    }
+
+    runs.configureEach {
+        loadedMods = name == 'gameTestServer'
+                ? [neoForge.mods[mod_id], neoForge.mods["${mod_id}_tests"]]
+                : [neoForge.mods[mod_id]]
     }
 }
 
@@ -87,4 +115,62 @@ processResources {
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.release = java_version as int
+}
+
+tasks.register('mathTest', JavaExec) {
+    group = 'verification'
+    description = 'Runs shared pure-Java Conveyor Lift math and invariant unit tests.'
+    dependsOn tasks.named('mathTestClasses')
+    classpath = sourceSets.mathTest.runtimeClasspath
+    mainClass = 'com.radaeli.createconveyorlift.ConveyorLiftMathTests'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(java_version as int) }
+}
+
+tasks.register('verifyArtifact') {
+    group = 'verification'
+    dependsOn 'jar'
+    doLast {
+        def archive = new java.util.zip.ZipFile(tasks.named('jar').get().archiveFile.get().asFile)
+        try {
+            def required = [
+                'META-INF/neoforge.mods.toml',
+                'pack.mcmeta',
+                'assets/create_conveyor_lift/lang/en_us.json',
+                'assets/create_conveyor_lift/lang/pt_br.json',
+                'assets/create_conveyor_lift/blockstates/conveyor_lift.json',
+                'assets/create_conveyor_lift/models/block/conveyor_lift/bottom.json',
+                'assets/create_conveyor_lift/models/block/conveyor_lift/shelf.json',
+                'data/create_conveyor_lift/recipe/conveyor_lift.json',
+                'com/radaeli/createconveyorlift/ConveyorLiftMath.class',
+                'com/radaeli/createconveyorlift/neoforge/ConveyorLiftBlock.class',
+                'com/radaeli/createconveyorlift/neoforge/ConveyorLiftBlockEntity.class'
+            ]
+            required.each { assert archive.getEntry(it) != null : "Missing ${it} in NeoForge JAR" }
+            assert !archive.entries().toList().any { it.name.contains('/tests/') } : 'Test classes leaked into NeoForge JAR'
+            logger.lifecycle("Verified NeoForge 1.21.1 distribution artifact")
+        } finally {
+            archive.close()
+        }
+    }
+}
+
+tasks.named('check') {
+    dependsOn 'mathTest', 'verifyArtifact'
+}
+
+tasks.matching { it.name == 'runGameTestServer' }.configureEach {
+    def latestLog = project.file('build/gametest/logs/latest.log')
+    doFirst {
+        if (latestLog.exists()) latestLog.delete()
+    }
+    doLast {
+        if (!latestLog.isFile()) {
+            throw new GradleException("NeoForge GameTest server did not write ${latestLog}")
+        }
+        def text = latestLog.getText('UTF-8')
+        if (!text.contains('All 10 required tests passed')) {
+            throw new GradleException("NeoForge GameTests did not pass all 10 tests; inspect ${latestLog}")
+        }
+        logger.lifecycle('Verified 10 Create: Conveyor Lift NeoForge GameTests')
+    }
 }

@@ -7,5 +7,7 @@ public final class CreateConveyorLiftFabric implements ModInitializer {
     @Override
     public void onInitialize() {
         CreateConveyorLiftCommon.init("Fabric 1.20.1");
+        ConveyorLiftRegistryFabric.register();
+        ConveyorLiftConfigFabric.register();
     }
 }

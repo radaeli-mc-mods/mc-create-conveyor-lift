@@ -21,25 +21,52 @@ java {
     withSourcesJar()
 }
 
-sourceSets.main.java.srcDir rootProject.file('common/src/main/java')
-sourceSets.main.java.srcDir rootProject.file('shared1201/src/main/java')
-sourceSets.main.java.srcDir rootProject.file('shared1201/src/client/java')
-sourceSets.main.resources.srcDir rootProject.file('common/src/main/resources')
+sourceSets {
+    main {
+        java.srcDir rootProject.file('common/src/main/java')
+        java.srcDir rootProject.file('shared1201/src/main/java')
+        java.srcDir rootProject.file('shared1201/src/client/java')
+        resources.srcDir rootProject.file('common/src/main/resources')
+        resources.srcDir rootProject.file('shared1201/src/main/resources')
+    }
+    gameTest {
+        java.srcDir rootProject.file('shared1201/src/gameTest/java')
+        resources.srcDir rootProject.file('common/src/gameTest/resources')
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+    }
+    mathTest {
+        java.srcDir rootProject.file('common/src/test/java')
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
 
 minecraft {
     mappings channel: 'official', version: minecraft_version
     copyIdeResources = true
     runs {
+        configureEach {
+            property 'forge.logging.console.level', 'info'
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
+        }
         client {
             workingDirectory project.file('runs/client')
-            property 'forge.logging.console.level', 'info'
             mods { "${mod_id}" { source sourceSets.main } }
         }
         server {
             workingDirectory project.file('runs/server')
-            property 'forge.logging.console.level', 'info'
             args '--nogui'
             mods { "${mod_id}" { source sourceSets.main } }
+        }
+        gameTestServer {
+            workingDirectory project.file('build/gametest')
+            property 'forge.enabledGameTestNamespaces', mod_id
+            mods {
+                "${mod_id}" { source sourceSets.main }
+                "${mod_id}_tests" { source sourceSets.gameTest }
+            }
         }
     }
 }
@@ -96,4 +123,62 @@ jar {
 
 tasks.named('build') {
     dependsOn 'reobfJar'
+}
+
+tasks.register('mathTest', JavaExec) {
+    group = 'verification'
+    description = 'Runs shared pure-Java Conveyor Lift math and invariant unit tests.'
+    dependsOn tasks.named('mathTestClasses')
+    classpath = sourceSets.mathTest.runtimeClasspath
+    mainClass = 'com.radaeli.createconveyorlift.ConveyorLiftMathTests'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(java_version as int) }
+}
+
+tasks.register('verifyArtifact') {
+    group = 'verification'
+    dependsOn 'jar', 'reobfJar'
+    doLast {
+        def archive = new java.util.zip.ZipFile(tasks.named('jar').get().archiveFile.get().asFile)
+        try {
+            def required = [
+                'META-INF/mods.toml',
+                'pack.mcmeta',
+                'assets/create_conveyor_lift/lang/en_us.json',
+                'assets/create_conveyor_lift/lang/pt_br.json',
+                'assets/create_conveyor_lift/blockstates/conveyor_lift.json',
+                'assets/create_conveyor_lift/models/block/conveyor_lift/bottom.json',
+                'assets/create_conveyor_lift/models/block/conveyor_lift/shelf.json',
+                'data/create_conveyor_lift/recipes/conveyor_lift.json',
+                'com/radaeli/createconveyorlift/ConveyorLiftMath.class',
+                'com/radaeli/createconveyorlift/shared1201/ConveyorLiftBlock1201.class',
+                'com/radaeli/createconveyorlift/forge1201/CreateConveyorLiftForge.class'
+            ]
+            required.each { assert archive.getEntry(it) != null : "Missing ${it} in Forge JAR" }
+            assert !archive.entries().toList().any { it.name.contains('/tests/') } : 'Test classes leaked into Forge JAR'
+            logger.lifecycle("Verified Forge 1.20.1 distribution artifact")
+        } finally {
+            archive.close()
+        }
+    }
+}
+
+tasks.named('check') {
+    dependsOn 'mathTest', 'verifyArtifact'
+}
+
+tasks.matching { it.name == 'runGameTestServer' }.configureEach {
+    def latestLog = project.file('build/gametest/logs/latest.log')
+    doFirst {
+        if (latestLog.exists()) latestLog.delete()
+    }
+    doLast {
+        if (!latestLog.isFile()) {
+            throw new GradleException("Forge GameTest server did not write ${latestLog}")
+        }
+        def text = latestLog.getText('UTF-8')
+        if (!text.contains('All 10 required tests passed')) {
+            throw new GradleException("Forge GameTests did not pass all 10 tests; inspect ${latestLog}")
+        }
+        logger.lifecycle('Verified 10 Create: Conveyor Lift Forge GameTests')
+    }
 }
