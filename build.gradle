@@ -1,0 +1,107 @@
+plugins {
+    id 'base'
+    id 'net.neoforged.moddev' version '2.0.144' apply false
+    id 'net.minecraftforge.gradle' version '6.0.54' apply false
+}
+
+allprojects {
+    group = mod_group_id
+    version = mod_version
+}
+
+tasks.register('buildAll') {
+    group = 'build'
+    description = 'Builds the Forge 1.20.1, Fabric 1.20.1, and NeoForge 1.21.1 distribution jars.'
+    dependsOn ':forge1201:build', ':fabric1201:build', ':neoforge:build'
+}
+
+tasks.register('verifyAll') {
+    group = 'verification'
+    description = 'Runs verification tasks for Forge 1.20.1, Fabric 1.20.1, and NeoForge 1.21.1.'
+    dependsOn ':forge1201:check', ':fabric1201:check', ':neoforge:check'
+}
+
+tasks.register('verifyForge') {
+    group = 'verification'
+    description = 'Runs verification tasks for Forge 1.20.1.'
+    dependsOn ':forge1201:check'
+}
+
+tasks.register('verifyFabric') {
+    group = 'verification'
+    description = 'Runs verification tasks for Fabric 1.20.1.'
+    dependsOn ':fabric1201:check'
+}
+
+tasks.register('verifyNeoForge') {
+    group = 'verification'
+    description = 'Runs verification tasks for NeoForge 1.21.1.'
+    dependsOn ':neoforge:check'
+}
+
+tasks.register('runForgeClient') {
+    group = 'run'
+    description = 'Launches the Forge 1.20.1 development client.'
+    dependsOn ':forge1201:runClient'
+}
+
+tasks.register('runFabricClient') {
+    group = 'run'
+    description = 'Launches the Fabric 1.20.1 development client.'
+    dependsOn ':fabric1201:runClient'
+}
+
+tasks.register('runNeoForgeClient') {
+    group = 'run'
+    description = 'Launches the NeoForge 1.21.1 development client.'
+    dependsOn ':neoforge:runClient'
+}
+
+tasks.register('runClient') {
+    group = 'run'
+    description = 'Launches the default (NeoForge 1.21.1) development client.'
+    dependsOn 'runNeoForgeClient'
+}
+
+tasks.register('runForgeServer') {
+    group = 'run'
+    description = 'Launches the Forge 1.20.1 development server.'
+    dependsOn ':forge1201:runServer'
+}
+
+tasks.register('runFabricServer') {
+    group = 'run'
+    description = 'Launches the Fabric 1.20.1 development server.'
+    dependsOn ':fabric1201:runServer'
+}
+
+tasks.register('runNeoForgeServer') {
+    group = 'run'
+    description = 'Launches the NeoForge 1.21.1 development server.'
+    dependsOn ':neoforge:runServer'
+}
+
+tasks.register('runServer') {
+    group = 'run'
+    description = 'Launches the default (NeoForge 1.21.1) development server.'
+    dependsOn 'runNeoForgeServer'
+}
+
+tasks.named('build') {
+    dependsOn 'buildAll'
+}
+
+tasks.named('check') {
+    dependsOn 'verifyAll'
+}
+
+tasks.named('wrapper') {
+    gradleVersion = '8.11.1'
+}
+
+gradle.projectsEvaluated {
+    project(':fabric1201').tasks.named('build') { mustRunAfter ':forge1201:build' }
+    project(':neoforge').tasks.named('build') { mustRunAfter ':fabric1201:build' }
+    project(':fabric1201').tasks.named('check') { mustRunAfter ':forge1201:check' }
+    project(':neoforge').tasks.named('check') { mustRunAfter ':fabric1201:check' }
+}

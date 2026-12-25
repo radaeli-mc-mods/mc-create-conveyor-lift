@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${mod_version}",
+  "name": "${mod_name}",
+  "description": "${mod_description}",
+  "authors": [
+    "${mod_authors}"
+  ],
+  "license": "${mod_license}",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.radaeli.createconveyorlift.fabric1201.CreateConveyorLiftFabric"
+    ],
+    "client": [
+      "com.radaeli.createconveyorlift.fabric1201.client.CreateConveyorLiftFabricClient"
+    ]
+  },
+  "depends": {
+    "minecraft": "${minecraft_version}",
+    "java": ">=17",
+    "fabricloader": ">=${loader_version}",
+    "fabric-api": ">=${api_version}",
+    "create": "${create_version}"
+  }
+}

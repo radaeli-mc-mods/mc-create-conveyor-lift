@@ -1,0 +1,186 @@
+import groovy.json.JsonSlurper
+import java.security.MessageDigest
+import java.util.zip.ZipFile
+import org.gradle.api.artifacts.transform.TransformAction
+import org.gradle.api.artifacts.transform.TransformOutputs
+import org.gradle.api.artifacts.transform.TransformParameters
+import org.gradle.api.artifacts.transform.InputArtifact
+import org.gradle.api.attributes.Attribute
+import org.gradle.api.file.FileSystemLocation
+
+plugins {
+    id 'fabric-loom' version '1.9.2'
+}
+
+// Loom remaps external mods after stripping their nested jars. Put the exact
+// libraries shipped by Create on the development classpath as separate inputs.
+abstract class NestedFabricMods implements TransformAction<TransformParameters.None> {
+    @InputArtifact
+    abstract Provider<FileSystemLocation> getInputArtifact()
+
+    @Override
+    void transform(TransformOutputs outputs) {
+        def selected = [:]
+        new ZipFile(inputArtifact.get().asFile).withCloseable { zip ->
+            NestedFabricMods.collectNested(zip, selected, 0)
+        }
+        selected.values().each { jar -> outputs.file(jar.name).bytes = jar.bytes }
+    }
+
+    private static void collectNested(ZipFile zip, Map selected, int depth) {
+        def metadata = zip.getInputStream(zip.getEntry('fabric.mod.json')).withCloseable {
+            new JsonSlurper().parse(it)
+        }
+        metadata.jars?.each { nested ->
+            def entry = zip.getEntry(nested.file)
+            if (entry == null) throw new GradleException("Missing Create dependency: ${nested.file}")
+            def name = entry.name.tokenize('/').last()
+            // Loom/Fabric API supply these modules. Forge Config API Port shades NightConfig.
+            if (name ==~ /(?:core-3\.6\.|toml-3\.6\.|mixinextras-fabric-|fabric-data-generation-api-v1-).*/) return
+            byte[] bytes = zip.getInputStream(entry).withCloseable { it.bytes }
+            def temporary = File.createTempFile('create-nested-', '.jar')
+            try {
+                temporary.bytes = bytes
+                new ZipFile(temporary).withCloseable { child ->
+                    def mod = child.getInputStream(child.getEntry('fabric.mod.json')).withCloseable {
+                        new JsonSlurper().parse(it)
+                    }
+                    def current = selected[mod.id]
+                    // Within this pinned distribution, favor direct dependencies, then
+                    // the newer of the Porting Lib versions nested by Ponder and Create.
+                    if (current == null || depth < current.depth ||
+                            (depth == current.depth && mod.version > current.version)) {
+                        selected[mod.id] = [name: name, bytes: bytes, version: mod.version, depth: depth]
+                    }
+                    collectNested(child, selected, depth + 1)
+                }
+            } finally {
+                temporary.delete()
+            }
+        }
+    }
+}
+
+def minecraft_version = fabric_minecraft_version
+def java_version = fabric_java_version
+
+group = mod_group_id
+version = mod_version
+
+base {
+    archivesName = "${mod_id}-fabric-${minecraft_version}"
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(java_version as int)
+    withSourcesJar()
+}
+
+loom {
+    splitEnvironmentSourceSets()
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+    }
+    runs {
+        client {
+            runDir 'runs/client'
+        }
+        server {
+            runDir 'runs/server'
+            programArg '--nogui'
+        }
+    }
+}
+
+sourceSets {
+    main {
+        java.srcDir rootProject.file('common/src/main/java')
+        java.srcDir rootProject.file('shared1201/src/main/java')
+        resources.srcDir rootProject.file('common/src/main/resources')
+    }
+    client {
+        java.srcDir rootProject.file('shared1201/src/client/java')
+    }
+}
+
+repositories {
+    mavenCentral()
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+}
+
+def createArtifact = 'maven.modrinth:Xbc0uyRg:HAqwA6X1'
+def artifactType = Attribute.of('artifactType', String)
+
+configurations {
+    createDistribution {
+        canBeConsumed = false
+        transitive = false
+    }
+}
+
+dependencies {
+    registerTransform(NestedFabricMods) {
+        from.attribute(artifactType, 'jar')
+        to.attribute(artifactType, 'create-nested-jars')
+    }
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    createDistribution createArtifact
+    modImplementation(createArtifact) { transitive = false }
+    modImplementation files(configurations.createDistribution.incoming.artifactView {
+        attributes.attribute(artifactType, 'create-nested-jars')
+    }.files)
+}
+
+def verifyFabricInputs = tasks.register('verifyFabricInputs') {
+    def distributions = [
+        (configurations.createDistribution): 'a613603fb08d967c5a4138d1adb7374c4a347b91e489fe21579a4cff4f40105a'
+    ]
+    inputs.files(distributions.keySet())
+    doLast {
+        distributions.each { configuration, expected ->
+            def jar = configuration.singleFile
+            def actual = MessageDigest.getInstance('SHA-256').digest(jar.bytes).encodeHex().toString()
+            if (actual != expected) {
+                throw new GradleException("Unexpected SHA-256 for ${jar.name}: ${actual}")
+            }
+        }
+    }
+}
+
+processResources {
+    def properties = [
+        mod_id: mod_id,
+        mod_name: mod_name,
+        mod_version: mod_version,
+        mod_license: mod_license,
+        mod_authors: mod_authors,
+        mod_description: mod_description,
+        minecraft_version: minecraft_version,
+        loader_version: fabric_loader_version,
+        api_version: fabric_api_version,
+        create_version: fabric_create_version
+    ]
+    inputs.properties(properties)
+    filesMatching('fabric.mod.json') {
+        expand(properties)
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = java_version as int
+    dependsOn verifyFabricInputs
+}
+
+tasks.withType(JavaExec).configureEach {
+    javaLauncher.set(javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(java_version as int) })
+}
