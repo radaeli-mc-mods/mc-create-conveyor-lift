@@ -2,100 +2,151 @@ package com.radaeli.createconveyorlift.neoforge.client;
 
 import com.radaeli.createconveyorlift.ConveyorLiftConfigValues;
 import com.radaeli.createconveyorlift.ConveyorLiftMath;
+import com.radaeli.createconveyorlift.neoforge.ConveyorLiftBlock;
 import com.radaeli.createconveyorlift.neoforge.ConveyorLiftItem;
-import net.createmod.catnip.outliner.Outliner;
+import com.radaeli.createconveyorlift.neoforge.TurnPortPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.joml.Vector3f;
 
+/** Previews a lift between the two clicks that place it, and lets the mouse wheel turn its ends. */
 public final class ConveyorLiftPlacementHandler {
-    private static final Object OUTLINE_COLUMN = "conveyor_lift_preview_column";
-    private static final Object OUTLINE_START_PORT = "conveyor_lift_preview_start_port";
-    private static final Object OUTLINE_END_PORT = "conveyor_lift_preview_end_port";
+    /** Particles as Create draws them for Belts: one try each pixel, of which one in ten shows up. */
+    private static final float PARTICLE_STEP = 1.0f / 16.0f;
+    private static final int PARTICLE_CHANCE = 10;
+    private static final DustParticleOptions VALID = new DustParticleOptions(new Vector3f(0.3f, 0.9f, 0.5f), 1.0f);
+    private static final DustParticleOptions INVALID = new DustParticleOptions(new Vector3f(0.9f, 0.3f, 0.5f), 1.0f);
+
+    private static double scrolled;
 
     private ConveyorLiftPlacementHandler() {
     }
 
+    /** @param end where a click would put the second end, or null while no block is in reach */
+    private record Placement(ItemStack stack, BlockPos start, Direction startFacing, BlockPos end, Direction endFacing) {
+        /** Whether the second end is above or below the first one, even if a lift cannot be placed there. */
+        boolean hasBothEnds() {
+            return end != null && end.getX() == start.getX() && end.getZ() == start.getZ() && end.getY() != start.getY();
+        }
+    }
+
     public static void tick() {
         Minecraft mc = Minecraft.getInstance();
-        LocalPlayer player = mc.player;
+        Placement placement = currentPlacement(mc);
+        if (placement == null) {
+            scrolled = 0.0;
+            return;
+        }
+
         Level level = mc.level;
-        if (player == null || level == null) {
+        ConveyorLiftBlock block = (ConveyorLiftBlock) ((ConveyorLiftItem) placement.stack.getItem()).getBlock();
+        BlockPos start = placement.start;
+        BlockPos end = placement.end;
+        if (!placement.hasBothEnds()) {
+            ConveyorLiftGhost.showStart(block, start, placement.startFacing, ConveyorLiftItem.isColumnClear(level, start, 1));
+            if (end != null) {
+                spawnParticles(level, start, end.getY(), false);
+            }
             return;
         }
 
-        ItemStack held = findHeldLiftStack(player);
-        if (held.isEmpty() || !ConveyorLiftItem.hasPendingStart(held)) {
-            return;
-        }
-
-        BlockPos startPos = ConveyorLiftItem.getPendingStartPos(held);
-        Direction startFacing = ConveyorLiftItem.getPendingStartFacing(held);
-
-        BlockPos targetPos = startPos.above();
-        Direction endFacing = player.getDirection().getOpposite();
-        HitResult hit = mc.hitResult;
-        if (hit instanceof BlockHitResult bhr && hit.getType() == HitResult.Type.BLOCK) {
-            BlockPos clicked = bhr.getBlockPos();
-            targetPos = level.getBlockState(clicked).canBeReplaced() ? clicked : clicked.relative(bhr.getDirection());
-            endFacing = ConveyorLiftItem.resolvePortFacing(level, clicked, bhr.getDirection(), player);
-        }
-
+        boolean upward = end.getY() > start.getY();
+        BlockPos bottomPos = upward ? start : end;
+        int height = Math.abs(end.getY() - start.getY()) + 1;
         ConveyorLiftMath.ColumnSpan span = ConveyorLiftMath.validateSpan(
-                startPos.getX(), startPos.getY(), startPos.getZ(),
-                targetPos.getX(), targetPos.getY(), targetPos.getZ(),
+                start.getX(), start.getY(), start.getZ(),
+                end.getX(), end.getY(), end.getZ(),
                 ConveyorLiftConfigValues.maxHeight()
         );
-
-        boolean valid = span.valid() && ConveyorLiftItem.isColumnClear(level, new BlockPos(span.x(), span.bottomY(), span.z()), span.height());
-        int color = valid ? 0x62C96B : 0xEA5C2B;
-
-        if (span.valid()) {
-            AABB columnBox = new AABB(
-                    span.x(), span.bottomY(), span.z(),
-                    span.x() + 1.0, span.topY() + 1.0, span.z() + 1.0
-            );
-            Outliner.getInstance()
-                    .showAABB(OUTLINE_COLUMN, columnBox)
-                    .colored(color)
-                    .lineWidth(1.0f / 16.0f);
-
-            showPortArrow(OUTLINE_START_PORT, startPos, startFacing, 0x39A0ED);
-            showPortArrow(OUTLINE_END_PORT, targetPos, endFacing, color);
-        } else {
-            Outliner.getInstance()
-                    .showAABB(OUTLINE_COLUMN, new AABB(startPos))
-                    .colored(0xEA5C2B)
-                    .lineWidth(1.0f / 16.0f);
-            showPortArrow(OUTLINE_START_PORT, startPos, startFacing, 0x39A0ED);
-        }
+        boolean valid = span.valid() && ConveyorLiftItem.isColumnClear(level, bottomPos, height);
+        ConveyorLiftGhost.show(block, bottomPos, height,
+                upward ? placement.startFacing : placement.endFacing,
+                upward ? placement.endFacing : placement.startFacing,
+                valid);
+        spawnParticles(level, start, end.getY(), valid);
     }
 
-    private static void showPortArrow(Object key, BlockPos pos, Direction facing, int color) {
-        Vec3 center = Vec3.atCenterOf(pos);
-        Vec3 tip = center.add(Vec3.atLowerCornerOf(facing.getNormal()).scale(0.85));
-        Outliner.getInstance()
-                .showLine(key, center, tip)
-                .colored(color)
-                .lineWidth(2.0f / 16.0f);
+    /**
+     * Turns the second end, or the first one while the player looks at it and the second one is not in sight.
+     *
+     * @return whether the scroll was used and must not change the selected slot
+     */
+    public static boolean onScroll(double delta) {
+        Minecraft mc = Minecraft.getInstance();
+        Placement placement = currentPlacement(mc);
+        if (placement == null || delta == 0.0) {
+            return false;
+        }
+        boolean start = !placement.hasBothEnds();
+        if (start && !isLookingAtStart(mc, placement)) {
+            return false;
+        }
+
+        if (scrolled != 0.0 && Math.signum(delta) != Math.signum(scrolled)) {
+            scrolled = 0.0;
+        }
+        scrolled += delta;
+        if (Math.abs(scrolled) >= 1.0) {
+            Direction facing = start ? placement.startFacing : placement.endFacing;
+            Direction turned = scrolled > 0.0 ? facing.getClockWise() : facing.getCounterClockWise();
+            scrolled = 0.0;
+            ConveyorLiftItem.turnPort(mc.player, start, turned);
+            PacketDistributor.sendToServer(new TurnPortPayload(start, turned));
+        }
+        return true;
     }
 
-    private static ItemStack findHeldLiftStack(LocalPlayer player) {
-        ItemStack main = player.getMainHandItem();
-        if (main.getItem() instanceof ConveyorLiftItem) {
-            return main;
+    private static Placement currentPlacement(Minecraft mc) {
+        LocalPlayer player = mc.player;
+        Level level = mc.level;
+        if (player == null || level == null || mc.screen != null) {
+            return null;
         }
-        ItemStack off = player.getOffhandItem();
-        if (off.getItem() instanceof ConveyorLiftItem) {
-            return off;
+        ItemStack stack = ConveyorLiftItem.findHeldLift(player);
+        if (!ConveyorLiftItem.hasPendingStart(stack)) {
+            return null;
         }
-        return ItemStack.EMPTY;
+
+        BlockPos end = null;
+        Direction endFacing = null;
+        if (mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK) {
+            BlockPos clicked = hit.getBlockPos();
+            end = level.getBlockState(clicked).canBeReplaced() ? clicked : clicked.relative(hit.getDirection());
+            endFacing = ConveyorLiftItem.getEndFacing(stack, level, clicked, hit.getDirection(), player);
+        }
+        return new Placement(stack, ConveyorLiftItem.getPendingStartPos(stack),
+                ConveyorLiftItem.getPendingStartFacing(stack), end, endFacing);
+    }
+
+    private static boolean isLookingAtStart(Minecraft mc, Placement placement) {
+        if (placement.start.equals(placement.end)) {
+            return true;
+        }
+        return mc.hitResult != null
+                && new AABB(placement.start).clip(mc.player.getEyePosition(), mc.hitResult.getLocation()).isPresent();
+    }
+
+    private static void spawnParticles(Level level, BlockPos start, int endY, boolean valid) {
+        int length = Math.abs(endY - start.getY());
+        if (length > ConveyorLiftConfigValues.maxHeight() + 16) {
+            return;
+        }
+        int direction = Integer.signum(endY - start.getY());
+        Vec3 origin = Vec3.atCenterOf(start);
+        for (float f = 0.0f; f < length; f += PARTICLE_STEP) {
+            if (level.random.nextInt(PARTICLE_CHANCE) == 0) {
+                level.addParticle(valid ? VALID : INVALID, origin.x, origin.y + direction * f, origin.z, 0.0, 0.0, 0.0);
+            }
+        }
     }
 }

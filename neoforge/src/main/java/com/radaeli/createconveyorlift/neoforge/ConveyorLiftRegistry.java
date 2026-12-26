@@ -76,6 +76,13 @@ public final class ConveyorLiftRegistry {
                     builder -> builder.persistent(Direction.CODEC).networkSynchronized(Direction.STREAM_CODEC)
             );
 
+    /** Only present once the player has turned the second end. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Direction>> END_FACING_COMPONENT =
+            DATA_COMPONENTS.registerComponentType(
+                    "end_facing",
+                    builder -> builder.persistent(Direction.CODEC).networkSynchronized(Direction.STREAM_CODEC)
+            );
+
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> CREATIVE_TAB = CREATIVE_TABS.register(
             "main",
             () -> CreativeModeTab.builder()
@@ -106,6 +113,7 @@ public final class ConveyorLiftRegistry {
         DATA_COMPONENTS.register(modBus);
         CREATIVE_TABS.register(modBus);
         modBus.addListener(ConveyorLiftRegistry::registerCapabilities);
+        modBus.addListener(TurnPortPayload::register);
     }
 
     private static void registerCapabilities(RegisterCapabilitiesEvent event) {

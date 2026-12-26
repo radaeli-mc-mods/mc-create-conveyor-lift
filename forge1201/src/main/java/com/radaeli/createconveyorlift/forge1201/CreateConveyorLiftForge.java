@@ -16,6 +16,7 @@ public final class CreateConveyorLiftForge {
         CreateConveyorLiftCommon.init("Forge 1.20.1");
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
         ConveyorLiftRegistryForge.register(modBus);
+        LiftNetworkForge.register();
         ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, ConveyorLiftConfigForge.SERVER_SPEC);
         modBus.addListener(this::onConfigLoad);
         modBus.addListener(this::onConfigReload);

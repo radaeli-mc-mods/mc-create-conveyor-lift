@@ -9,5 +9,6 @@ public final class CreateConveyorLiftFabric implements ModInitializer {
         CreateConveyorLiftCommon.init("Fabric 1.20.1");
         ConveyorLiftRegistryFabric.register();
         ConveyorLiftConfigFabric.register();
+        LiftNetworkFabric.register();
     }
 }

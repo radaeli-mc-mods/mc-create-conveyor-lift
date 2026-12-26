@@ -4,7 +4,7 @@
   "block.create_conveyor_lift.enclosed_conveyor_lift": "Enclosed Conveyor Lift",
   "item.create_conveyor_lift.conveyor_lift": "Conveyor Lift",
   "item.create_conveyor_lift.enclosed_conveyor_lift": "Enclosed Conveyor Lift",
-  "create_conveyor_lift.placement.first_set": "Start port set. Click vertically to place the end port.",
+  "create_conveyor_lift.placement.first_set": "Start port set. Scroll to rotate, click above or below to place the end port.",
   "create_conveyor_lift.placement.cancelled": "Conveyor Lift placement cancelled.",
   "create_conveyor_lift.placement.not_vertical": "Conveyor Lift endpoints must align vertically.",
   "create_conveyor_lift.placement.too_short": "Conveyor Lift must be at least 2 blocks tall.",

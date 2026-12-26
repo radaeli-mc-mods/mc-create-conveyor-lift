@@ -28,6 +28,8 @@ public class ConveyorLiftItem1201 extends BlockItem {
     private static final String TAG_ANCHOR = "CreateConveyorLiftAnchor";
     private static final String TAG_START_POS = "StartPos";
     private static final String TAG_START_FACING = "StartFacing";
+    /** Only present once the player has turned the second end. */
+    private static final String TAG_END_FACING = "EndFacing";
 
     public ConveyorLiftItem1201(ConveyorLiftBlock1201 block, Properties properties) {
         super(block, properties);
@@ -70,14 +72,13 @@ public class ConveyorLiftItem1201 extends BlockItem {
 
         BlockState clickedState = level.getBlockState(clickedPos);
         BlockPos targetPos = clickedState.canBeReplaced() ? clickedPos : clickedPos.relative(clickedFace);
-        Direction portFacing = resolvePortFacing(level, clickedPos, clickedFace, player);
 
         if (!hasPendingStart(stack)) {
             if (!level.getBlockState(targetPos).canBeReplaced()) {
                 return InteractionResult.FAIL;
             }
             if (!level.isClientSide) {
-                setPendingStart(stack, targetPos, portFacing);
+                setPendingStart(stack, targetPos, resolvePortFacing(level, clickedPos, clickedFace, player));
                 if (player != null) {
                     player.displayClientMessage(
                             Component.translatable("create_conveyor_lift.placement.first_set").withStyle(ChatFormatting.GOLD),
@@ -90,6 +91,7 @@ public class ConveyorLiftItem1201 extends BlockItem {
 
         BlockPos startPos = getPendingStartPos(stack);
         Direction startFacing = getPendingStartFacing(stack);
+        Direction endFacing = getEndFacing(stack, level, clickedPos, clickedFace, player);
 
         ConveyorLiftMath.ColumnSpan span = ConveyorLiftMath.validateSpan(
                 startPos.getX(), startPos.getY(), startPos.getZ(),
@@ -118,8 +120,8 @@ public class ConveyorLiftItem1201 extends BlockItem {
             return InteractionResult.FAIL;
         }
 
-        Direction bottomFacing = span.placedUpward() ? startFacing : portFacing;
-        Direction topFacing = span.placedUpward() ? portFacing : startFacing;
+        Direction bottomFacing = span.placedUpward() ? startFacing : endFacing;
+        Direction topFacing = span.placedUpward() ? endFacing : startFacing;
 
         if (!level.isClientSide) {
             placeLift((ConveyorLiftBlock1201) getBlock(), level, bottomPos, span.height(), bottomFacing, topFacing);
@@ -130,6 +132,45 @@ public class ConveyorLiftItem1201 extends BlockItem {
             level.playSound(null, bottomPos, SoundEvents.NETHERITE_BLOCK_PLACE, SoundSource.BLOCKS, 1.0f, 1.0f);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /**
+     * Turning an end while placing the lift changes the item, which must not play the equip animation.
+     * Forge calls this one, Fabric API the one below.
+     */
+    public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
+        return slotChanged || !oldStack.is(newStack.getItem()) || oldStack.getCount() != newStack.getCount();
+    }
+
+    public boolean allowNbtUpdateAnimation(Player player, InteractionHand hand, ItemStack oldStack, ItemStack newStack) {
+        return false;
+    }
+
+    /** The lift that a click of this player would place, or an empty stack. */
+    public static ItemStack findHeldLift(Player player) {
+        for (InteractionHand hand : InteractionHand.values()) {
+            ItemStack stack = player.getItemInHand(hand);
+            if (stack.getItem() instanceof ConveyorLiftItem1201) {
+                return stack;
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
+    /** Turns an end of the lift this player is placing. The facing stays until the lift is placed or cancelled. */
+    public static void turnPort(Player player, boolean start, Direction facing) {
+        ItemStack stack = findHeldLift(player);
+        if (facing.getAxis().isHorizontal() && hasPendingStart(stack)) {
+            stack.getOrCreateTag().getCompound(TAG_ANCHOR)
+                    .putString(start ? TAG_START_FACING : TAG_END_FACING, facing.getName());
+        }
+    }
+
+    /** Facing of the second end: the one the player turned it to, otherwise the one that fits the clicked block. */
+    public static Direction getEndFacing(ItemStack stack, Level level, BlockPos clickedPos, Direction clickedFace, Player player) {
+        Direction turned = Direction.byName(stack.getOrCreateTag().getCompound(TAG_ANCHOR).getString(TAG_END_FACING));
+        return turned != null && turned.getAxis().isHorizontal()
+                ? turned : resolvePortFacing(level, clickedPos, clickedFace, player);
     }
 
     public static boolean isColumnClear(Level level, BlockPos bottomPos, int height) {

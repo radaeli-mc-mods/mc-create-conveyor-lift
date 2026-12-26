@@ -64,6 +64,7 @@ public final class ConveyorLiftGameTests {
     public static List<TestFunction> generate() {
         List<TestFunction> tests = new ArrayList<>();
         tests.add(test("placement_two_click_and_single_item_cost", 40, ConveyorLiftGameTests::placementTwoClick));
+        tests.add(test("placement_turned_ports", 40, ConveyorLiftGameTests::turnPortsWhilePlacing));
         tests.add(test("wrench_rotate_ports_and_tracks", 40, ConveyorLiftGameTests::wrenchRotatePortsAndTracks));
         tests.add(test("casing_apply_swap_and_remove", 40, ConveyorLiftGameTests::casingApplySwapRemove));
         tests.add(test("kinetics_power_bottom_and_top_rotated", 60, ConveyorLiftGameTests::kineticsRotatedPorts));
@@ -123,6 +124,42 @@ public final class ConveyorLiftGameTests {
             ConveyorLiftBlockEntity be = (ConveyorLiftBlockEntity) level.getBlockEntity(bottomPos.above(i));
             assertTrue(helper, be != null && be.getControllerPos().equals(bottomPos) && be.getLiftHeight() == 5, "Controller link broken at " + i);
         }
+        helper.succeed();
+    }
+
+    private static void turnPortsWhilePlacing(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer player = fakePlayer(helper, false);
+        ItemStack stack = new ItemStack(ConveyorLiftRegistry.CONVEYOR_LIFT_ITEM.get(), 2);
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        BlockPos support = helper.absolutePos(new BlockPos(4, 6, 3));
+        level.setBlockAndUpdate(support, Blocks.STONE.defaultBlockState());
+
+        ConveyorLiftItem.turnPort(player, true, Direction.EAST);
+        assertTrue(helper, !ConveyorLiftItem.hasPendingStart(stack), "Turning must not start a placement");
+
+        // Start at the top, so the second end is the bottom one.
+        useItem(level, player, stack, support, Direction.SOUTH);
+        Direction unturned = ConveyorLiftItem.getPendingStartFacing(stack);
+        ConveyorLiftItem.turnPort(player, true, unturned.getClockWise());
+        ConveyorLiftItem.turnPort(player, false, unturned.getCounterClockWise());
+        ConveyorLiftItem.turnPort(player, false, Direction.UP);
+        BlockPos floor = helper.absolutePos(new BlockPos(4, 1, 4));
+        level.setBlockAndUpdate(floor, Blocks.STONE.defaultBlockState());
+        useItem(level, player, stack, floor, Direction.UP);
+        BlockState top = level.getBlockState(helper.absolutePos(new BlockPos(4, 6, 4)));
+        BlockState bottom = level.getBlockState(helper.absolutePos(new BlockPos(4, 2, 4)));
+        assertTrue(helper, top.is(ConveyorLiftRegistry.CONVEYOR_LIFT_BLOCK.get()) && bottom.is(ConveyorLiftRegistry.CONVEYOR_LIFT_BLOCK.get()), "Lift was not placed");
+        assertTrue(helper, top.getValue(ConveyorLiftBlock.FACING) == unturned.getClockWise(), "Top must face where the player turned it");
+        assertTrue(helper, bottom.getValue(ConveyorLiftBlock.FACING) == unturned.getCounterClockWise(), "Bottom must face where the player turned it");
+        assertTrue(helper, top.getValue(ConveyorLiftBlock.TRACK) == unturned.getCounterClockWise(), "Tracks must follow the turned bottom");
+
+        // The next lift of the stack starts without the turns of this one.
+        BlockPos otherFloor = helper.absolutePos(new BlockPos(6, 1, 6));
+        level.setBlockAndUpdate(otherFloor, Blocks.STONE.defaultBlockState());
+        useItem(level, player, stack, otherFloor, Direction.UP);
+        assertTrue(helper, ConveyorLiftItem.getPendingStartFacing(stack) == unturned
+                && ConveyorLiftItem.getEndFacing(stack, level, otherFloor, Direction.UP, player) == unturned, "Turns must not carry over");
         helper.succeed();
     }
 

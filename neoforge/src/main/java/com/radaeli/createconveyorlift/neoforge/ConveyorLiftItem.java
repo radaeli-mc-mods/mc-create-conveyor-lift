@@ -65,14 +65,13 @@ public class ConveyorLiftItem extends BlockItem {
 
         BlockState clickedState = level.getBlockState(clickedPos);
         BlockPos targetPos = clickedState.canBeReplaced() ? clickedPos : clickedPos.relative(clickedFace);
-        Direction portFacing = resolvePortFacing(level, clickedPos, clickedFace, player);
 
         if (!hasPendingStart(stack)) {
             if (!level.getBlockState(targetPos).canBeReplaced()) {
                 return InteractionResult.FAIL;
             }
             if (!level.isClientSide) {
-                setPendingStart(stack, targetPos, portFacing);
+                setPendingStart(stack, targetPos, resolvePortFacing(level, clickedPos, clickedFace, player));
                 if (player != null) {
                     player.displayClientMessage(
                             Component.translatable("create_conveyor_lift.placement.first_set").withStyle(ChatFormatting.GOLD),
@@ -85,6 +84,7 @@ public class ConveyorLiftItem extends BlockItem {
 
         BlockPos startPos = getPendingStartPos(stack);
         Direction startFacing = getPendingStartFacing(stack);
+        Direction endFacing = getEndFacing(stack, level, clickedPos, clickedFace, player);
 
         // Allow aiming directly above/below startPos by snapping XZ to startPos when player clicks same column
         ConveyorLiftMath.ColumnSpan span = ConveyorLiftMath.validateSpan(
@@ -114,8 +114,8 @@ public class ConveyorLiftItem extends BlockItem {
             return InteractionResult.FAIL;
         }
 
-        Direction bottomFacing = span.placedUpward() ? startFacing : portFacing;
-        Direction topFacing = span.placedUpward() ? portFacing : startFacing;
+        Direction bottomFacing = span.placedUpward() ? startFacing : endFacing;
+        Direction topFacing = span.placedUpward() ? endFacing : startFacing;
 
         if (!level.isClientSide) {
             placeLift((ConveyorLiftBlock) getBlock(), level, bottomPos, span.height(), bottomFacing, topFacing);
@@ -126,6 +126,38 @@ public class ConveyorLiftItem extends BlockItem {
             level.playSound(null, bottomPos, SoundEvents.NETHERITE_BLOCK_PLACE, SoundSource.BLOCKS, 1.0f, 1.0f);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /** Turning an end while placing the lift changes the item, which must not play the equip animation. */
+    @Override
+    public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
+        return slotChanged || !oldStack.is(newStack.getItem()) || oldStack.getCount() != newStack.getCount();
+    }
+
+    /** The lift that a click of this player would place, or an empty stack. */
+    public static ItemStack findHeldLift(Player player) {
+        for (InteractionHand hand : InteractionHand.values()) {
+            ItemStack stack = player.getItemInHand(hand);
+            if (stack.getItem() instanceof ConveyorLiftItem) {
+                return stack;
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
+    /** Turns an end of the lift this player is placing. The facing stays until the lift is placed or cancelled. */
+    public static void turnPort(Player player, boolean start, Direction facing) {
+        ItemStack stack = findHeldLift(player);
+        if (facing.getAxis().isHorizontal() && hasPendingStart(stack)) {
+            stack.set(start ? ConveyorLiftRegistry.START_FACING_COMPONENT.get() : ConveyorLiftRegistry.END_FACING_COMPONENT.get(), facing);
+        }
+    }
+
+    /** Facing of the second end: the one the player turned it to, otherwise the one that fits the clicked block. */
+    public static Direction getEndFacing(ItemStack stack, Level level, BlockPos clickedPos, Direction clickedFace, Player player) {
+        Direction turned = stack.get(ConveyorLiftRegistry.END_FACING_COMPONENT.get());
+        return turned != null && turned.getAxis().isHorizontal()
+                ? turned : resolvePortFacing(level, clickedPos, clickedFace, player);
     }
 
     public static boolean isColumnClear(Level level, BlockPos bottomPos, int height) {
@@ -182,10 +214,12 @@ public class ConveyorLiftItem extends BlockItem {
     public static void setPendingStart(ItemStack stack, BlockPos pos, Direction facing) {
         stack.set(ConveyorLiftRegistry.START_POS_COMPONENT.get(), pos.immutable());
         stack.set(ConveyorLiftRegistry.START_FACING_COMPONENT.get(), facing);
+        stack.remove(ConveyorLiftRegistry.END_FACING_COMPONENT.get());
     }
 
     public static void clearPendingStart(ItemStack stack) {
         stack.remove(ConveyorLiftRegistry.START_POS_COMPONENT.get());
         stack.remove(ConveyorLiftRegistry.START_FACING_COMPONENT.get());
+        stack.remove(ConveyorLiftRegistry.END_FACING_COMPONENT.get());
     }
 }
