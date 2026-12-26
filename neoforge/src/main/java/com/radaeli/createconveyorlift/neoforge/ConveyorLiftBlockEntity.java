@@ -24,11 +24,14 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 public class ConveyorLiftBlockEntity extends KineticBlockEntity {
+    /** Ticks after loading until every neighbour has joined its kinetic network. */
+    private static final int KINETICS_CHECK_DELAY = 10;
     private BlockPos controller;
     private int liftHeight = ConveyorLiftConfigValues.MIN_HEIGHT;
     private int index = 0;
     private ConveyorLiftInventory inventory;
     private boolean refitted;
+    private int ticksSinceLoad;
 
     public ConveyorLiftBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -53,6 +56,9 @@ public class ConveyorLiftBlockEntity extends KineticBlockEntity {
             if (!refitted && !level.isClientSide) {
                 refitted = true;
                 ConveyorLiftBlock.refit(level, worldPosition, liftHeight);
+            }
+            if (!level.isClientSide && ticksSinceLoad < KINETICS_CHECK_DELAY && ++ticksSinceLoad == KINETICS_CHECK_DELAY && hasStaleTop()) {
+                ConveyorLiftBlock.reattachMultiblockKinetics(level, worldPosition);
             }
             getInventory().tick();
         }
@@ -268,18 +274,38 @@ public class ConveyorLiftBlockEntity extends KineticBlockEntity {
         if (!crossesTop) {
             return 1.0f;
         }
+        return topRotationModifier();
+    }
+
+    /** How the shaft of the top port turns, against the segments below it. */
+    private float topRotationModifier() {
         ConveyorLiftBlockEntity ctrl = getControllerBE();
-        if (ctrl == null || level == null) {
+        if (ctrl == null) {
             return 1.0f;
+        }
+        return ConveyorLiftMath.portPropagationModifier(ctrl.getPortFacing(true).get2DDataValue(), ctrl.getPortFacing(false).get2DDataValue());
+    }
+
+    /** Create breaks blocks that turn against each other. The controller sorts out a lift that was saved like that. */
+    @Override
+    public void attachKinetics() {
+        if (hasStaleTop()) {
+            updateSpeed = false;
+            return;
+        }
+        super.attachKinetics();
+    }
+
+    /** Whether the top shaft still turns the way it did in earlier versions, which was the wrong one. */
+    private boolean hasStaleTop() {
+        ConveyorLiftBlockEntity ctrl = getControllerBE();
+        if (level == null || ctrl == null) {
+            return false;
         }
         BlockPos topPos = ctrl.getBlockPos().above(ctrl.getLiftHeight() - 1);
-        BlockState topState = level.getBlockState(topPos);
-        if (!(topState.getBlock() instanceof ConveyorLiftBlock)) {
-            return 1.0f;
-        }
-        Direction bottomFacing = ctrl.getPortFacing();
-        Direction topFacing = topState.getValue(ConveyorLiftBlock.FACING);
-        return ConveyorLiftMath.portPropagationModifier(bottomFacing.get2DDataValue(), topFacing.get2DDataValue());
+        return level.getBlockEntity(topPos) instanceof ConveyorLiftBlockEntity top
+                && level.getBlockEntity(topPos.below()) instanceof ConveyorLiftBlockEntity below
+                && top.getTheoreticalSpeed() * below.getTheoreticalSpeed() * topRotationModifier() < 0.0f;
     }
 
     private boolean isAdjacentSameLift(ConveyorLiftBlockEntity other) {
@@ -333,6 +359,7 @@ public class ConveyorLiftBlockEntity extends KineticBlockEntity {
     @Override
     protected void read(CompoundTag compound, HolderLookup.Provider registries, boolean clientPacket) {
         super.read(compound, registries, clientPacket);
+        ticksSinceLoad = 0;
         controller = NbtUtils.readBlockPos(compound, "Controller").orElse(worldPosition);
         liftHeight = Math.max(ConveyorLiftConfigValues.MIN_HEIGHT, compound.getInt("Height"));
         index = Math.max(0, compound.getInt("Index"));

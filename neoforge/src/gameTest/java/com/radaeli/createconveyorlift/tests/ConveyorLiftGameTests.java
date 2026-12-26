@@ -15,6 +15,7 @@ import com.radaeli.createconveyorlift.neoforge.LiftBlockProperties;
 import com.radaeli.createconveyorlift.neoforge.LiftHeadBlock;
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.AllItems;
+import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.simibubi.create.content.kinetics.belt.BeltBlock;
 import com.simibubi.create.content.kinetics.belt.BeltBlockEntity;
 import com.simibubi.create.content.kinetics.belt.behaviour.DirectBeltInputBehaviour;
@@ -73,6 +74,8 @@ public final class ConveyorLiftGameTests {
         tests.add(test("casing_apply_swap_and_remove", 40, ConveyorLiftGameTests::casingApplySwapRemove));
         tests.add(test("casing_joints_and_wrench", 40, ConveyorLiftGameTests::casingJointsAndWrench));
         tests.add(test("brackets_and_every_casing", 40, ConveyorLiftGameTests::bracketsAndCasings));
+        tests.add(test("top_shaft_drives_the_exit_belt", 200, ConveyorLiftGameTests::topShaftDrivesExitBelt));
+        tests.add(test("saved_lift_gets_the_new_top_rotation", 200, ConveyorLiftGameTests::savedLiftGetsNewRotation));
         tests.add(test("solid_head_and_mouth_clicks", 40, ConveyorLiftGameTests::solidHeadAndMouthClicks));
         tests.add(test("saved_lift_is_refitted", 40, ConveyorLiftGameTests::savedLiftIsRefitted));
         tests.add(test("funnels_and_chutes_feed_every_segment", 240, ConveyorLiftGameTests::funnelsAndChutes));
@@ -548,6 +551,81 @@ public final class ConveyorLiftGameTests {
         });
     }
 
+    /** A lift driven at its base. Its top shaft drives a Belt beside it, which drives the exit Belt from its far end. */
+    private static BlockPos placeExitLine(ServerLevel level, BlockPos bottom, Direction topFacing) {
+        ConveyorLiftItem.placeLift(ConveyorLiftRegistry.CONVEYOR_LIFT_BLOCK.get(), level, bottom, 3, Direction.NORTH, topFacing);
+        BlockPos top = bottom.above(2);
+        Direction side = topFacing.getClockWise();
+        placeHorizontalBelt(level, top.relative(side), top.relative(side).relative(topFacing, 3), side.getAxis());
+        placeHorizontalBelt(level, top.relative(topFacing), top.relative(topFacing, 3), side.getAxis());
+        placeMotor(level, bottom.east(), Direction.WEST, -64);
+        return top;
+    }
+
+    private static void assertExitLineRuns(GameTestHelper helper, BlockPos bottom, Direction topFacing) {
+        ServerLevel level = helper.getLevel();
+        BlockPos top = bottom.above(2);
+        assertTrue(helper, level.getBlockEntity(bottom) instanceof ConveyorLiftBlockEntity lift && lift.isMovingUp(), "The lift to " + topFacing + " should stand and move up");
+        assertTrue(helper, level.getBlockEntity(top.relative(topFacing)) instanceof BeltBlockEntity belt && belt.getSpeed() != 0.0f
+                && belt.getMovementFacing() == topFacing, "The top shaft should pull the exit Belt to " + topFacing);
+        ((ConveyorLiftBlockEntity) level.getBlockEntity(bottom)).getInventory()
+                .tryInsertAtPort(true, new TransportedItemStack(new ItemStack(Items.DIAMOND)), Direction.UP, false);
+    }
+
+    private static void assertExitLineDelivered(GameTestHelper helper, BlockPos bottom, Direction topFacing) {
+        int delivered = helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(bottom.above(2).relative(topFacing, 5)).inflate(1.4, 4.0, 1.4)).stream()
+                .filter(e -> e.getItem().is(Items.DIAMOND)).mapToInt(e -> e.getItem().getCount()).sum();
+        assertTrue(helper, delivered == 1, "The cargo should fall off the end of the exit Belt to " + topFacing + ", got " + delivered);
+    }
+
+    /** The exit Belt runs away from the lift whichever way the top port faces. */
+    private static void topShaftDrivesExitBelt(GameTestHelper helper) {
+        BlockPos through = helper.absolutePos(new BlockPos(2, 1, 3));
+        BlockPos back = helper.absolutePos(new BlockPos(6, 1, 10));
+        BlockPos turned = helper.absolutePos(new BlockPos(9, 1, 3));
+        placeExitLine(helper.getLevel(), through, Direction.SOUTH);
+        placeExitLine(helper.getLevel(), back, Direction.NORTH);
+        placeExitLine(helper.getLevel(), turned, Direction.EAST);
+        helper.runAfterDelay(15, () -> {
+            assertExitLineRuns(helper, through, Direction.SOUTH);
+            assertExitLineRuns(helper, back, Direction.NORTH);
+            assertExitLineRuns(helper, turned, Direction.EAST);
+        });
+        helper.runAfterDelay(150, () -> {
+            assertExitLineDelivered(helper, through, Direction.SOUTH);
+            assertExitLineDelivered(helper, back, Direction.NORTH);
+            assertExitLineDelivered(helper, turned, Direction.EAST);
+            helper.succeed();
+        });
+    }
+
+    /** Earlier versions turned the top shaft the other way. Create breaks blocks that turn against each other when they load. */
+    private static void savedLiftGetsNewRotation(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos bottom = helper.absolutePos(new BlockPos(6, 1, 4));
+        BlockPos top = placeExitLine(level, bottom, Direction.SOUTH);
+        helper.runAfterDelay(15, () -> {
+            // The state that such a lift was saved in, together with what its top shaft drives
+            for (BlockPos pos : BlockPos.betweenClosed(top.offset(-1, 0, 0), top.offset(0, 0, 3))) {
+                if (level.getBlockEntity(pos) instanceof KineticBlockEntity kinetic) {
+                    kinetic.setSpeed(-kinetic.getTheoreticalSpeed());
+                }
+            }
+            ConveyorLiftBlockEntity controller = (ConveyorLiftBlockEntity) level.getBlockEntity(bottom);
+            controller.loadWithComponents(controller.saveWithoutMetadata(level.registryAccess()), level.registryAccess());
+            for (BlockPos pos : BlockPos.betweenClosed(bottom.offset(-1, 0, 0), top.offset(1, 0, 3))) {
+                if (level.getBlockEntity(pos) instanceof KineticBlockEntity kinetic) {
+                    kinetic.updateSpeed = true;
+                }
+            }
+        });
+        helper.runAfterDelay(45, () -> assertExitLineRuns(helper, bottom, Direction.SOUTH));
+        helper.runAfterDelay(180, () -> {
+            assertExitLineDelivered(helper, bottom, Direction.SOUTH);
+            helper.succeed();
+        });
+    }
+
     private static void kineticsRotatedPorts(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         // Lift A: bottom NORTH, top EAST (90 deg), powered from BOTTOM (motor facing WEST inverts RPM -> -64 moves UP)
@@ -555,10 +633,10 @@ public final class ConveyorLiftGameTests {
         ConveyorLiftItem.placeLift(ConveyorLiftRegistry.CONVEYOR_LIFT_BLOCK.get(), level, bottomA, 4, Direction.NORTH, Direction.EAST);
         placeMotor(level, bottomA.east(), Direction.WEST, -64);
 
-        // Lift B: bottom NORTH, top SOUTH (180 deg), powered from TOP (motor WEST * -1 mod -> +64 moves UP)
+        // Lift B: bottom NORTH, top SOUTH (180 deg), powered from TOP (both shafts turn the same way)
         BlockPos bottomB = helper.absolutePos(new BlockPos(8, 1, 4));
         ConveyorLiftItem.placeLift(ConveyorLiftRegistry.CONVEYOR_LIFT_BLOCK.get(), level, bottomB, 4, Direction.NORTH, Direction.SOUTH);
-        placeMotor(level, bottomB.above(3).east(), Direction.WEST, 64);
+        placeMotor(level, bottomB.above(3).east(), Direction.WEST, -64);
 
         helper.runAfterDelay(15, () -> {
             ConveyorLiftBlockEntity ctrlA = (ConveyorLiftBlockEntity) level.getBlockEntity(bottomA);

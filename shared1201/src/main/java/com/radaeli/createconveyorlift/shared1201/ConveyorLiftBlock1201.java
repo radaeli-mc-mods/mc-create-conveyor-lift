@@ -492,7 +492,7 @@ public class ConveyorLiftBlock1201 extends KineticBlock
         }
     }
 
-    private static void reattachMultiblockKinetics(Level level, BlockPos anyPos) {
+    static void reattachMultiblockKinetics(Level level, BlockPos anyPos) {
         BlockEntity anyBe = level.getBlockEntity(anyPos);
         if (!(anyBe instanceof ConveyorLiftBlockEntity1201 seg)) {
             return;

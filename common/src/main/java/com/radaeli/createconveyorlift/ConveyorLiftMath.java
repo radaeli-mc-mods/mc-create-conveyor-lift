@@ -36,12 +36,13 @@ public final class ConveyorLiftMath {
     }
 
     /**
-     * Rotation propagation multiplier between bottom port and top port so that:
-     *   bottomRpm * shaftDirectionSign(bottom) == topRpm * shaftDirectionSign(top)
-     * regardless of independent 0/90/180/270 degree rotation.
+     * Rotation propagation multiplier between bottom port and top port, for any of the 16 pairs of facings.
+     * Both ports face outward. While one takes cargo in, against its facing, the other sends it out, along its facing:
+     *   bottomRpm * shaftDirectionSign(bottom) == -topRpm * shaftDirectionSign(top)
+     * So the shafts turn the same way if the cargo keeps its direction, like the two pulleys of a Belt.
      */
     public static float portPropagationModifier(int bottomFacing2dIndex, int topFacing2dIndex) {
-        return (float) (shaftDirectionSign(bottomFacing2dIndex) * shaftDirectionSign(topFacing2dIndex));
+        return (float) (-shaftDirectionSign(bottomFacing2dIndex) * shaftDirectionSign(topFacing2dIndex));
     }
 
     /**

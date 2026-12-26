@@ -180,6 +180,8 @@ A lift checks its segments when it loads. It turns the tracks to the side of the
 
 Use `shaft_stub` on both bearings of each port instead of a full shaft, which would cross the space where trays turn and cargo rises.
 
+Both ports turn at the same speed. They turn the same way if their mouths face opposite sides, like the two pulleys of a Belt, and against each other if both face the same side. A Belt driven by the shaft of the exit port always runs away from the lift. Lifts saved with the older rotation are corrected half a second after they load.
+
 ## Rendering
 
 - Glass and flaps use `minecraft:cutout`. The models declare it for NeoForge and Forge. Fabric registers the layer in code for both blocks.

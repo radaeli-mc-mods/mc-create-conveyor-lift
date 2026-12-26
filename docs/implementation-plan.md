@@ -46,7 +46,7 @@ O **Create: Conveyor Lift** traz o conceito do Conveyor Lift do *Satisfactory* p
 
 ### 2.4 Cinética (RPM / SU) e sentido
 - **Eixos (Shafts)**: disponíveis nas duas laterais horizontais perpendiculares à boca tanto na base (`BOTTOM`) quanto no topo (`TOP`), idêntico às polias do Mechanical Belt.
-- **Propagação interna**: os segmentos `BOTTOM ↔ MIDDLE ↔ TOP` propagam rotação por conexão cinética customizada (`addPropagationLocations`, `isCustomConnection`, `propagateRotationTo`). Alimentar qualquer ponta gira a coluna inteira na mesma RPM, inclusive quando o topo está girado a `90°` ou `180°` em relação à base.
+- **Propagação interna**: os segmentos `BOTTOM ↔ MIDDLE ↔ TOP` propagam rotação por conexão cinética customizada (`addPropagationLocations`, `isCustomConnection`, `propagateRotationTo`). Alimentar qualquer ponta gira a coluna inteira na mesma RPM. Bocas em lados opostos giram no mesmo sentido, como as duas polias de um Belt, e bocas do mesmo lado giram em sentidos contrários. Assim, com o topo em qualquer rotação, o Belt movido pelo eixo da saída leva a carga para longe do lift.
 - **Velocidade e direção**: mesma fórmula linear do `BeltInventory` (`|RPM| / 480` blocos por tick). Inverter a rotação inverte automaticamente **subir ↔ descer**. Em `0 RPM`, as prateleiras param no lugar e preservam os itens.
 - **Stress Impact**: `0 SU` (idêntico ao Mechanical Belt; configurável).
 

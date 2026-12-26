@@ -50,16 +50,17 @@ public final class ConveyorLiftMathTests {
                 float bottomRpm = 64.0f;
                 float topRpm = bottomRpm * modBT;
                 float bottomLinear = ConveyorLiftMath.directionAwareLiftSpeed(bottomRpm, b);
-                float topLinear = ConveyorLiftMath.directionAwareLiftSpeed(topRpm, t);
-                assertNear(bottomLinear, topLinear, 1e-6f, "Direction-aware speed invariant for b=" + b + ", t=" + t);
+                // Speed of a Belt on the shaft of the top port, along the facing of that port
+                float outgoing = ConveyorLiftMath.beltLinearSpeed(topRpm) * ConveyorLiftMath.shaftDirectionSign(t);
+                assertNear(bottomLinear, outgoing, 1e-6f, "Cargo that goes up leaves on the Belt of the top for b=" + b + ", t=" + t);
             }
         }
-        // Opposite facings (0 vs 2, 1 vs 3) must invert sign (-1.0f)
-        assertNear(-1.0f, ConveyorLiftMath.portPropagationModifier(0, 2), 1e-6f, "SOUTH vs NORTH");
-        assertNear(-1.0f, ConveyorLiftMath.portPropagationModifier(1, 3), 1e-6f, "WEST vs EAST");
-        // Same facing must keep sign (+1.0f)
+        // Cargo keeps its direction between opposite facings, so both shafts turn the same way
+        assertNear(1.0f, ConveyorLiftMath.portPropagationModifier(0, 2), 1e-6f, "SOUTH vs NORTH");
+        assertNear(1.0f, ConveyorLiftMath.portPropagationModifier(1, 3), 1e-6f, "WEST vs EAST");
+        // It comes back between equal facings
         for (int f = 0; f < 4; f++) {
-            assertNear(1.0f, ConveyorLiftMath.portPropagationModifier(f, f), 1e-6f, "Same facing " + f);
+            assertNear(-1.0f, ConveyorLiftMath.portPropagationModifier(f, f), 1e-6f, "Same facing " + f);
         }
     }
 
