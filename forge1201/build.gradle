@@ -173,15 +173,19 @@ tasks.matching { it.name == 'runGameTestServer' }.configureEach {
     def latestLog = project.file('build/gametest/logs/latest.log')
     doFirst {
         if (latestLog.exists()) latestLog.delete()
+        // A new flat world on every run, as on the other loaders. In a normal one the sea floods the tests.
+        project.delete('build/gametest/flat')
+        project.file('build/gametest').mkdirs()
+        project.file('build/gametest/server.properties').text = 'level-name=flat\nlevel-type=minecraft\\:flat\ngenerate-structures=false\nspawn-monsters=false\n'
     }
     doLast {
         if (!latestLog.isFile()) {
             throw new GradleException("Forge GameTest server did not write ${latestLog}")
         }
         def text = latestLog.getText('UTF-8')
-        if (!text.contains('All 19 required tests passed')) {
-            throw new GradleException("Forge GameTests did not pass all 19 tests; inspect ${latestLog}")
+        if (!text.contains('All 20 required tests passed')) {
+            throw new GradleException("Forge GameTests did not pass all 20 tests; inspect ${latestLog}")
         }
-        logger.lifecycle('Verified 19 Create: Conveyor Lift Forge GameTests')
+        logger.lifecycle('Verified 20 Create: Conveyor Lift Forge GameTests')
     }
 }

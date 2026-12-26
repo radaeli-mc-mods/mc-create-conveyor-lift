@@ -5,7 +5,10 @@ public enum LiftCasing {
     ANDESITE("andesite"),
     BRASS("brass"),
     COPPER("copper"),
-    INDUSTRIAL_IRON("industrial_iron");
+    INDUSTRIAL_IRON("industrial_iron"),
+    WEATHERED_IRON("weathered_iron"),
+    /** Create's Train Casing, by its registry name. */
+    RAILWAY("railway");
 
     private final String serializedName;
 

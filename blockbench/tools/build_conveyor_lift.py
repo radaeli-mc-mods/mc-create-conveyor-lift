@@ -12,6 +12,7 @@ import json
 import sys
 from pathlib import Path
 
+import bracket
 import closed_lift
 import open_lift
 from lift_kit import Sheet, bbmodel, java_model, register
@@ -26,6 +27,8 @@ PARTICLE = {
     'brass': 'create:block/brass_casing',
     'copper': 'create:block/copper_casing',
     'industrial_iron': 'create:block/industrial_iron_block',
+    'weathered_iron': 'create:block/weathered_iron_block',
+    'railway': 'create:block/railway_casing',
 }
 CASINGS = [c for c in open_lift.CASINGS if c != 'default']
 LIFTS = {'open': open_lift, 'closed': closed_lift}
@@ -47,8 +50,10 @@ def cull(model, *rules):
 
 def blockstates():
     """Tracks follow the bottom of the lift and ports turn on their own, so a top can be two models."""
-    def rules(*parts):
-        out = []
+    def rules(style, *parts):
+        out = [{'when': {'part': 'middle', 'bracket': material, 'facing': side},
+                'apply': {'model': f'{MODEL}bracket/{style}_{material}', **({'y': y} if y else {})}}
+               for material in bracket.MATERIALS for side, y in FACINGS.items()]
         for name, facing, when in parts:
             for casing in ('none', *CASINGS):
                 for side, y in FACINGS.items():
@@ -63,12 +68,12 @@ def blockstates():
     ends = (('', {'hood': 'false', 'joint': 'false'}), ('_hood', {'hood': 'true'}), ('_joint', {'hood': 'false', 'joint': 'true'}))
     tracks = [('open/top_track' + end, 'track', {'part': 'top', **when}) for end, when in ends]
     write_json(ASSETS / 'blockstates/conveyor_lift.json', rules(
-        ('open/bottom', 'facing', {'part': 'bottom'}),
+        'open', ('open/bottom', 'facing', {'part': 'bottom'}),
         *[('open/middle' + end, 'facing', {'part': 'middle', **when}) for end, when in ends],
         *tracks,
         ('open/top_port', 'facing', {'part': 'top'})))
     write_json(ASSETS / 'blockstates/enclosed_conveyor_lift.json', rules(
-        ('closed/bottom', 'facing', {'part': 'bottom'}),
+        'closed', ('closed/bottom', 'facing', {'part': 'bottom'}),
         *[('closed/middle' + glass + end, 'facing', {'part': 'middle', 'window': flag, **when})
           for glass, flag in (('_window', 'true'), ('', 'false')) for end, when in ends],
         *tracks,
@@ -124,6 +129,16 @@ def build():
         write_json(model_dir / f'{name}.json', model)
         write_json(SOURCES / f'conveyor_lift_{name}.bbmodel',
                    bbmodel(f'conveyor_lift_{name}', tray, boxes, tray_img, origin=origin))
+
+    clamps = sheet('bracket', 32, bracket.MODELS.values(), bracket.STYLE)
+    clamp_img = {material: skin(clamps, f'bracket/{material}', material) for material in bracket.MATERIALS}
+    for name, boxes in bracket.MODELS.items():
+        for material, img in clamp_img.items():
+            model = java_model(clamps, boxes, f'{MODEL}bracket/{material}')
+            model['textures']['particle'] = f'create:block/bracket_plate_{material}'
+            write_json(model_dir / f'{name}_{material}.json', model)
+            source = f"conveyor_lift_{name.replace('/', '_')}_{material}"
+            write_json(SOURCES / f'{source}.bbmodel', bbmodel(source, clamps, boxes, img))
 
     write_json(model_dir / 'lift_head.json', {'textures': {'particle': PARTICLE['default']}})
 

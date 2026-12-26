@@ -9,8 +9,9 @@ import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.simibubi.create.content.kinetics.belt.transport.TransportedItemStack;
 import com.simibubi.create.content.schematics.requirement.ItemRequirement;
 import com.simibubi.create.foundation.block.IBE;
+import java.util.ArrayList;
 import java.util.Collections;
-import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -23,6 +24,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.BlockGetter;
@@ -68,6 +70,9 @@ public class ConveyorLiftBlock extends KineticBlock
             TRACKS
     );
     private static final VoxelShaper MIDDLE_SHAPE = shaper(TRACKS, Block.box(4.0, 0.0, 2.0, 12.0, 16.0, 9.0));
+    /** The plates of a bracket, on either side of a segment. */
+    protected static final VoxelShape BRACKET_SHAPE = Shapes.or(Block.box(0.0, 4.0, 6.0, 1.0, 14.0, 16.0), Block.box(15.0, 4.0, 6.0, 16.0, 14.0, 16.0));
+    private static final VoxelShaper MIDDLE_BRACKET_SHAPE = shaper(TRACKS, Block.box(4.0, 0.0, 2.0, 12.0, 16.0, 9.0), BRACKET_SHAPE);
     private static final VoxelShaper TOP_TRACK_SHAPE = shaper(TRACKS, Block.box(4.0, 0.0, 2.0, 12.0, 9.0, 9.0));
     private static final VoxelShaper TOP_PORT_SHAPE = shaper(
             Block.box(0.0, 9.0, 0.0, 16.0, 32.0, 16.0),
@@ -99,13 +104,14 @@ public class ConveyorLiftBlock extends KineticBlock
                 .setValue(FACING, Direction.NORTH)
                 .setValue(TRACK, Direction.NORTH)
                 .setValue(LiftBlockProperties.CASING, LiftBlockProperties.Casing.NONE)
+                .setValue(LiftBlockProperties.BRACKET, LiftBlockProperties.Bracket.NONE)
                 .setValue(HOOD, false)
                 .setValue(JOINT, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(LiftBlockProperties.PART, FACING, TRACK, LiftBlockProperties.CASING, HOOD, JOINT);
+        builder.add(LiftBlockProperties.PART, FACING, TRACK, LiftBlockProperties.CASING, LiftBlockProperties.BRACKET, HOOD, JOINT);
         super.createBlockStateDefinition(builder);
     }
 
@@ -206,9 +212,13 @@ public class ConveyorLiftBlock extends KineticBlock
         Direction facing = state.getValue(FACING);
         return switch (state.getValue(LiftBlockProperties.PART)) {
             case BOTTOM -> BOTTOM_SHAPE.get(facing);
-            case MIDDLE -> MIDDLE_SHAPE.get(facing);
+            case MIDDLE -> (hasBracket(state) ? MIDDLE_BRACKET_SHAPE : MIDDLE_SHAPE).get(facing);
             case TOP -> TOP_SHAPES[state.getValue(TRACK).get2DDataValue() * 4 + facing.get2DDataValue()];
         };
+    }
+
+    protected static boolean hasBracket(BlockState state) {
+        return state.getValue(LiftBlockProperties.BRACKET) != LiftBlockProperties.Bracket.NONE;
     }
 
     /** Turns boxes drawn for a segment that faces north. */
@@ -237,7 +247,18 @@ public class ConveyorLiftBlock extends KineticBlock
         LiftBlockProperties.Part part = state.getValue(LiftBlockProperties.PART);
         LiftBlockProperties.Casing casing = state.getValue(LiftBlockProperties.CASING);
 
-        // The casing comes off first. Only a bare segment turns or swaps its window.
+        // The bracket comes off first, then the casing. Only a bare segment turns or swaps its window.
+        if (hasBracket(state)) {
+            if (!level.isClientSide) {
+                Player player = context.getPlayer();
+                level.setBlock(pos, state.setValue(LiftBlockProperties.BRACKET, LiftBlockProperties.Bracket.NONE), Block.UPDATE_ALL);
+                if (player == null || !player.isCreative()) {
+                    deliverOrDrop(level, pos, player, true, itemForBracket(state.getValue(LiftBlockProperties.BRACKET)));
+                }
+                IWrenchable.playRemoveSound(level, pos);
+            }
+            return InteractionResult.SUCCESS;
+        }
         if (casing.hasCasing()) {
             if (!level.isClientSide) {
                 Player player = context.getPlayer();
@@ -298,7 +319,12 @@ public class ConveyorLiftBlock extends KineticBlock
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
 
-        // Apply / toggle Create casings, Industrial Iron Block included
+        LiftBlockProperties.Bracket requestedBracket = bracketFromItem(stack);
+        if (requestedBracket != LiftBlockProperties.Bracket.NONE) {
+            return applyBracket(stack, requestedBracket, state, level, pos, player);
+        }
+
+        // Apply / toggle Create casings, blocks of Industrial and Weathered Iron included
         LiftBlockProperties.Casing requestedCasing = casingFromItem(stack);
         if (requestedCasing != null) {
             if (!level.isClientSide) {
@@ -417,10 +443,11 @@ public class ConveyorLiftBlock extends KineticBlock
 
     @Override
     public ItemRequirement getRequiredItems(BlockState state, BlockEntity blockEntity) {
+        List<ItemStack> items = fittings(state);
         if (state.getValue(LiftBlockProperties.PART) == LiftBlockProperties.Part.BOTTOM) {
-            return new ItemRequirement(ItemRequirement.ItemUseType.CONSUME, new ItemStack(this));
+            items.add(new ItemStack(this));
         }
-        return ItemRequirement.NONE;
+        return items.isEmpty() ? ItemRequirement.NONE : new ItemRequirement(ItemRequirement.ItemUseType.CONSUME, items);
     }
 
     public static void initLift(Level level, BlockPos bottomPos, int height) {
@@ -535,15 +562,12 @@ public class ConveyorLiftBlock extends KineticBlock
                 ctrl.getInventory().ejectAll(level);
             }
 
-            Map<LiftBlockProperties.Casing, Integer> casings = new EnumMap<>(LiftBlockProperties.Casing.class);
+            Map<Item, Integer> fittings = new LinkedHashMap<>();
             for (int i = 0; i < height; i++) {
                 BlockPos segPos = bottomPos.above(i);
                 BlockState segState = segPos.equals(anyPos) ? anyState : level.getBlockState(segPos);
                 if (segState.getBlock() instanceof ConveyorLiftBlock) {
-                    LiftBlockProperties.Casing casing = segState.getValue(LiftBlockProperties.CASING);
-                    if (casing.hasCasing()) {
-                        casings.merge(casing, 1, Integer::sum);
-                    }
+                    fittings(segState).forEach(stack -> fittings.merge(stack.getItem(), 1, Integer::sum));
                     if (level.getBlockState(segPos).getBlock() instanceof ConveyorLiftBlock) {
                         level.removeBlock(segPos, false);
                     }
@@ -559,8 +583,7 @@ public class ConveyorLiftBlock extends KineticBlock
             if (dropResources) {
                 ItemStack liftStack = new ItemStack(this);
                 deliverOrDrop(level, anyPos, player, giveToPlayer, liftStack);
-                casings.forEach((casing, count) ->
-                        deliverOrDrop(level, anyPos, player, giveToPlayer, itemForCasing(casing).copyWithCount(count)));
+                fittings.forEach((item, count) -> deliverOrDrop(level, anyPos, player, giveToPlayer, new ItemStack(item, count)));
             }
         } finally {
             DESTROYING.set(false);
@@ -613,6 +636,51 @@ public class ConveyorLiftBlock extends KineticBlock
         return count;
     }
 
+    /** Clamps a bracket to a segment, in place of the one it has. Ports have no room for one. */
+    private static ItemInteractionResult applyBracket(ItemStack stack, LiftBlockProperties.Bracket bracket, BlockState state, Level level, BlockPos pos, Player player) {
+        if (state.getValue(LiftBlockProperties.PART) != LiftBlockProperties.Part.MIDDLE) {
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+        LiftBlockProperties.Bracket current = state.getValue(LiftBlockProperties.BRACKET);
+        if (!level.isClientSide && current != bracket) {
+            level.setBlock(pos, state.setValue(LiftBlockProperties.BRACKET, bracket), Block.UPDATE_ALL);
+            SoundType sound = Block.byItem(stack.getItem()).defaultBlockState().getSoundType();
+            level.playSound(null, pos, sound.getPlaceSound(), SoundSource.BLOCKS, 0.75f, 1.0f);
+            if (!player.isCreative()) {
+                stack.shrink(1);
+                if (current != LiftBlockProperties.Bracket.NONE) {
+                    player.getInventory().placeItemBackInInventory(itemForBracket(current));
+                }
+            }
+        }
+        return ItemInteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /** The casing and the bracket on a segment. */
+    private static List<ItemStack> fittings(BlockState state) {
+        List<ItemStack> items = new ArrayList<>();
+        if (state.getValue(LiftBlockProperties.CASING).hasCasing()) {
+            items.add(itemForCasing(state.getValue(LiftBlockProperties.CASING)));
+        }
+        if (hasBracket(state)) {
+            items.add(itemForBracket(state.getValue(LiftBlockProperties.BRACKET)));
+        }
+        return items;
+    }
+
+    private static LiftBlockProperties.Bracket bracketFromItem(ItemStack stack) {
+        return AllBlocks.WOODEN_BRACKET.isIn(stack) ? LiftBlockProperties.Bracket.WOODEN
+                : AllBlocks.METAL_BRACKET.isIn(stack) ? LiftBlockProperties.Bracket.METAL : LiftBlockProperties.Bracket.NONE;
+    }
+
+    private static ItemStack itemForBracket(LiftBlockProperties.Bracket bracket) {
+        return switch (bracket) {
+            case WOODEN -> new ItemStack(AllBlocks.WOODEN_BRACKET.get());
+            case METAL -> new ItemStack(AllBlocks.METAL_BRACKET.get());
+            case NONE -> ItemStack.EMPTY;
+        };
+    }
+
     private static LiftBlockProperties.Casing casingFromItem(ItemStack stack) {
         if (AllBlocks.ANDESITE_CASING.isIn(stack)) {
             return LiftBlockProperties.Casing.ANDESITE;
@@ -626,6 +694,12 @@ public class ConveyorLiftBlock extends KineticBlock
         if (AllBlocks.INDUSTRIAL_IRON_BLOCK.isIn(stack)) {
             return LiftBlockProperties.Casing.INDUSTRIAL_IRON;
         }
+        if (AllBlocks.WEATHERED_IRON_BLOCK.isIn(stack)) {
+            return LiftBlockProperties.Casing.WEATHERED_IRON;
+        }
+        if (AllBlocks.RAILWAY_CASING.isIn(stack)) {
+            return LiftBlockProperties.Casing.RAILWAY;
+        }
         return null;
     }
 
@@ -635,6 +709,8 @@ public class ConveyorLiftBlock extends KineticBlock
             case BRASS -> new ItemStack(AllBlocks.BRASS_CASING.get());
             case COPPER -> new ItemStack(AllBlocks.COPPER_CASING.get());
             case INDUSTRIAL_IRON -> new ItemStack(AllBlocks.INDUSTRIAL_IRON_BLOCK.get());
+            case WEATHERED_IRON -> new ItemStack(AllBlocks.WEATHERED_IRON_BLOCK.get());
+            case RAILWAY -> new ItemStack(AllBlocks.RAILWAY_CASING.get());
             case NONE -> ItemStack.EMPTY;
         };
     }

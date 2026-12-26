@@ -1,0 +1,207 @@
+{
+  "meta": {
+    "format_version": "4.10",
+    "model_format": "java_block",
+    "box_uv": false
+  },
+  "name": "conveyor_lift_bracket_closed_wooden",
+  "ambientocclusion": true,
+  "resolution": {
+    "width": 32,
+    "height": 32
+  },
+  "elements": [
+    {
+      "name": "plate_w",
+      "type": "cube",
+      "uuid": "ad3cd792-0aeb-5d1e-8554-d7e6d4852450",
+      "from": [
+        0,
+        4,
+        6
+      ],
+      "to": [
+        1,
+        14,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "autouv": 0,
+      "color": 0,
+      "faces": {
+        "north": {
+          "uv": [
+            10,
+            0,
+            11,
+            10
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            10,
+            10
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            10,
+            0,
+            11,
+            10
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            10,
+            10
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            10,
+            0,
+            11,
+            10
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            10,
+            0,
+            11,
+            10
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "plate_e",
+      "type": "cube",
+      "uuid": "5b4c1e7f-7e9e-5260-8f9b-36d2c686c4be",
+      "from": [
+        15,
+        4,
+        6
+      ],
+      "to": [
+        16,
+        14,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "autouv": 0,
+      "color": 1,
+      "faces": {
+        "north": {
+          "uv": [
+            10,
+            0,
+            11,
+            10
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            10,
+            10
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            10,
+            0,
+            11,
+            10
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            10,
+            10
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            10,
+            0,
+            11,
+            10
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            10,
+            0,
+            11,
+            10
+          ],
+          "texture": 0
+        }
+      }
+    }
+  ],
+  "outliner": [
+    {
+      "name": "conveyor_lift_bracket_closed_wooden",
+      "uuid": "aea3d41d-822e-5328-b92f-cac58d1d6dae",
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "isOpen": true,
+      "children": [
+        "ad3cd792-0aeb-5d1e-8554-d7e6d4852450",
+        "5b4c1e7f-7e9e-5260-8f9b-36d2c686c4be"
+      ]
+    }
+  ],
+  "textures": [
+    {
+      "name": "conveyor_lift_bracket_closed_wooden.png",
+      "id": "0",
+      "uuid": "2dc9d502-6707-5a92-935d-22c5b56b1c18",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABXElEQVR42u3TPUvDQBjA8X9shLZxCKVYQyZFBCf7AQri1tXR1VFcCtIPIE7i2DoIKk4dujk5CIIuCoW2OLgptBSrlpLBJAUpdQg5Y1CwGrf7LXnuhbvnnsspl4frIwIcd0gyESPsu35/LCy/eaLwA6rjDrl6WaDXrHw5Ib20hmmfA2CYaSx7gGu9iljX4qwWqmKz/a2VEWNQAXrNCvnlRSx7AMDD/TOzc9PoWhxoUG87AHS0LADz+jU1y4uxAKpiwY29C2XsBHz+yXz+CWdSSQB2DkoAlIs5jndLREF13xyxWfCra3ER+8rFHI+dHpY9ELFhplktVH+fQGIyKRoJfYpwRbxr8NRvW17Qd0Rft9/6WwXC5Q9XImj76EYhYhPBhv+HhyvSDZw4aqr/1Ay9Ie7eMD8m1KwsMVr/loQKEGufcta0yaS0T4NPfRu4I5PSxEuQJEmSJEmSJClq791oiHte8Db4AAAAAElFTkSuQmCC",
+      "width": 32,
+      "height": 32,
+      "uv_width": 32,
+      "uv_height": 32,
+      "particle": true,
+      "mode": "bitmap",
+      "saved": false
+    }
+  ]
+}

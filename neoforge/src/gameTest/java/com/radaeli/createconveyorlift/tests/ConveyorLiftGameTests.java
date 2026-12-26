@@ -72,6 +72,7 @@ public final class ConveyorLiftGameTests {
         tests.add(test("wrench_rotate_ports_and_tracks", 40, ConveyorLiftGameTests::wrenchRotatePortsAndTracks));
         tests.add(test("casing_apply_swap_and_remove", 40, ConveyorLiftGameTests::casingApplySwapRemove));
         tests.add(test("casing_joints_and_wrench", 40, ConveyorLiftGameTests::casingJointsAndWrench));
+        tests.add(test("brackets_and_every_casing", 40, ConveyorLiftGameTests::bracketsAndCasings));
         tests.add(test("solid_head_and_mouth_clicks", 40, ConveyorLiftGameTests::solidHeadAndMouthClicks));
         tests.add(test("saved_lift_is_refitted", 40, ConveyorLiftGameTests::savedLiftIsRefitted));
         tests.add(test("funnels_and_chutes_feed_every_segment", 240, ConveyorLiftGameTests::funnelsAndChutes));
@@ -444,6 +445,57 @@ public final class ConveyorLiftGameTests {
             BlockState state = helper.getLevel().getBlockState(bottom.above(i));
             assertTrue(helper, state.getValue(ConveyorLiftBlock.JOINT) == joints[i], when + ": wrong joint at " + i);
         }
+    }
+
+    /** Brackets go on the segments between the ports only, and every casing goes on and comes back. */
+    private static void bracketsAndCasings(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer player = fakePlayer(helper, false);
+        ItemStack wrench = new ItemStack(AllItems.WRENCH.get());
+        BlockPos bottom = helper.absolutePos(new BlockPos(6, 1, 6));
+        BlockPos middle = bottom.above(2);
+        ConveyorLiftItem.placeLift(ConveyorLiftRegistry.CONVEYOR_LIFT_BLOCK.get(), level, bottom, 4, Direction.NORTH, Direction.SOUTH);
+
+        ItemStack wooden = new ItemStack(AllBlocks.WOODEN_BRACKET.get(), 2);
+        player.setItemInHand(InteractionHand.MAIN_HAND, wooden);
+        rightClickBlock(level, player, InteractionHand.MAIN_HAND, bottom);
+        rightClickBlock(level, player, InteractionHand.MAIN_HAND, bottom.above(3));
+        assertTrue(helper, wooden.getCount() == 2, "A port takes no bracket");
+        rightClickBlock(level, player, InteractionHand.MAIN_HAND, middle);
+        rightClickBlock(level, player, InteractionHand.MAIN_HAND, middle);
+        assertTrue(helper, wooden.getCount() == 1, "A segment takes one bracket, a second click does nothing");
+        assertTrue(helper, level.getBlockState(middle).getValue(LiftBlockProperties.BRACKET) == LiftBlockProperties.Bracket.WOODEN, "Wooden Bracket expected");
+
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(AllBlocks.METAL_BRACKET.get()));
+        rightClickBlock(level, player, InteractionHand.MAIN_HAND, middle);
+        assertTrue(helper, level.getBlockState(middle).getValue(LiftBlockProperties.BRACKET) == LiftBlockProperties.Bracket.METAL, "Metal Bracket expected");
+        assertTrue(helper, countItem(player, AllBlocks.WOODEN_BRACKET.get().asItem()) == 1, "The Wooden Bracket comes back");
+
+        List<ItemStack> casings = List.of(new ItemStack(AllBlocks.ANDESITE_CASING.get()), new ItemStack(AllBlocks.BRASS_CASING.get()),
+                new ItemStack(AllBlocks.COPPER_CASING.get()), new ItemStack(AllBlocks.INDUSTRIAL_IRON_BLOCK.get()),
+                new ItemStack(AllBlocks.WEATHERED_IRON_BLOCK.get()), new ItemStack(AllBlocks.RAILWAY_CASING.get()));
+        for (int i = 0; i < casings.size(); i++) {
+            player.setItemInHand(InteractionHand.MAIN_HAND, casings.get(i).copy());
+            rightClickBlock(level, player, InteractionHand.MAIN_HAND, middle);
+            assertTrue(helper, level.getBlockState(middle).getValue(LiftBlockProperties.CASING) == LiftBlockProperties.Casing.values()[i + 1], "Wrong casing for " + casings.get(i));
+            assertTrue(helper, i == 0 || countItem(player, casings.get(i - 1).getItem()) == 1, "The casing before comes back");
+        }
+
+        // The Wrench takes the bracket off, then the casing
+        wrenchBlock(level, player, wrench, middle, false);
+        BlockState state = level.getBlockState(middle);
+        assertTrue(helper, state.getValue(LiftBlockProperties.BRACKET) == LiftBlockProperties.Bracket.NONE && state.getValue(LiftBlockProperties.CASING).hasCasing(), "The bracket comes off first");
+        assertTrue(helper, countItem(player, AllBlocks.METAL_BRACKET.get().asItem()) == 1, "The Metal Bracket comes back");
+        wrenchBlock(level, player, wrench, middle, false);
+        assertTrue(helper, !level.getBlockState(middle).getValue(LiftBlockProperties.CASING).hasCasing(), "Then the casing");
+
+        // Dismantling returns a bracket too
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(AllBlocks.METAL_BRACKET.get()));
+        rightClickBlock(level, player, InteractionHand.MAIN_HAND, middle);
+        int before = countItem(player, AllBlocks.METAL_BRACKET.get().asItem());
+        wrenchBlock(level, player, wrench, bottom, true);
+        assertTrue(helper, countItem(player, AllBlocks.METAL_BRACKET.get().asItem()) == before + 1, "Dismantling returns the bracket");
+        helper.succeed();
     }
 
     private static void casingApplySwapRemove(GameTestHelper helper) {

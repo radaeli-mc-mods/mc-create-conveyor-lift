@@ -20,6 +20,12 @@ RAMPS = {
     'copper': _ramp('904931 9a5038 a75a40 b26247 b26247 c26b4c c87456 d67b5b e3826c'),
     'cast': _ramp('2b2b2e 353438 3f3e42 444444 4f4f4f 595858 676161 676161 757171'),           # frame of Industrial Iron
     'rivet': _ramp('4f4f4f 989797'),
+    'rust': _ramp('2b2f2a 362e2b 433632 493c33 4f4136 635246 735c4d 735c4d 856d5c'),            # Weathered Iron
+    'rust_sheet': _ramp('2b2f2a 362e2b 433632 493c33 4f4136 564a3d 635246 735c4d 856d5c'),
+    'rust_rivet': _ramp('4f4136 b19987'),
+    'moss': _ramp('2c362b 354332'),
+    'gilt': _ramp('592424 724731 9e6947 9e6947 cea05a cea05a f7cb6c ffeb8c fff9bf'),            # Train Casing
+    'enamel': _ramp('17191c 1e2126 23262b 272b30 2c3135 303639 353b3e 3a4043 444b4c'),
     'slate': _ramp('444140 4b4948 555453 5e5b5a 67625f 726c69'),                                # boards of Copper Casing
     'pit': _ramp('030303 121213 1c1b1c'),                                                     # the dark around a shaft
     'wood': _ramp('553a1f 5a4424 614b2e 70522e 7a5a34 82613a 886539'),
@@ -36,7 +42,11 @@ CASINGS = {
     'brass': dict(zip(KEYS, ('brass', 'dark_wood', 'brass', 'dark_wood'))),
     'copper': dict(zip(KEYS, ('copper', 'slate', 'copper', 'slate'))),
     'industrial_iron': dict(zip(KEYS, ('cast', 'sheet', 'cast', 'sheet'))),
+    'weathered_iron': dict(zip(KEYS, ('rust', 'rust_sheet', 'rust', 'rust_sheet'))),
+    'railway': dict(zip(KEYS, ('gilt', 'enamel', 'gilt', 'enamel'))),
 }
+PLATES = {'iron': 'iron', 'sheet': 'iron', 'rust_sheet': 'rust_sheet'}      # materials painted as a cast plate, and their ramps
+RIVETS = {'cast': 'rivet', 'rust': 'rust_rivet'}
 
 
 # ------------------------------------------------------------------------------------- painters
@@ -60,11 +70,13 @@ def bevel(t, mat, x0, y0, x1, y1, sides='nesw'):
                 corner = sum(d[s] == 0 for s in sides) > 1
                 dent = wear(run, 1) > 0 and run % 2
                 t.put(x, y, mat, (2 if lit else 0) if corner else 3 if lit and dent else 2 if lit else 1)
+                if mat == 'rust' and mossy(x, y):
+                    t.put(x, y, 'moss', lit)
             elif near[0] == 1:
                 corner = sum(d[s] == 1 for s in sides) > 1
                 far = run - (x0 if near[2] in 'ns' else y0) > ((x1 - x0) if near[2] in 'ns' else (y1 - y0)) * 2 // 3
                 step = 5 if corner else (7 if far else 8) + min(0, wear(run)) if lit else 5 + min(0, wear(run, 2))
-                t.put(x, y, *(('rivet', 1) if corner and mat == 'cast' else (mat, step)))
+                t.put(x, y, *((RIVETS[mat], 1) if corner and mat in RIVETS else (mat, step)))
 
 
 def lanes(span):
@@ -81,8 +93,10 @@ def lanes(span):
 
 def boards(t, mat, x0, y0, x1, y1, across=False, rim='nesw'):
     """Boards set into a frame: a shadow along the frame, light in the middle and one lit edge per board."""
-    if mat in ('iron', 'sheet'):
-        return sheet_iron(t, x0, y0, x1, y1, rim)
+    if mat in PLATES:
+        return sheet_iron(t, x0, y0, x1, y1, rim, PLATES[mat])
+    if mat == 'enamel':
+        return enamel(t, x0, y0, x1, y1, rim)
     top = len(t.ramps[mat]) - 1
     low, mid = (1, 4) if top > 5 else (1, 3)
     a0, b0 = (('n' in rim), ('w' in rim)) if across else (('w' in rim), ('n' in rim))
@@ -116,7 +130,27 @@ BANDS = (1, 0, 0, 1, 1, 0, -1, 0)
 GLOW = ((4, 2), (3, 0), (5, 3), (4, 1), (2, -1), (4, 3), (3, 1), (5, 2), (3, -1))      # half widths of the light, row by row
 
 
-def sheet_iron(t, x0, y0, x1, y1, rim='nesw'):
+def mossy(x, y):
+    """Short runs of moss in the dark corners of Weathered Iron."""
+    return wear(x + 2 * y, 5) < 0 and wear(y + x // 2, 3) <= 0
+
+
+def enamel(t, x0, y0, x1, y1, rim='nesw'):
+    """Dark polished plate of Train Casing: sunk into its frame, with a slanted sheen that repeats every block."""
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            d = {'n': y - y0, 'w': x - x0, 's': y1 - 1 - y, 'e': x1 - 1 - x}
+            near, _, side = min([(d[s], 'nwse'.index(s), s) for s in rim] or [(9, 0, '')])
+            if near == 0:
+                step = 1 if side in 'nw' else 0
+            elif near == 1 and min(x1 - x0, y1 - y0) > 4:
+                step = {'n': 7, 'w': 6, 's': 2, 'e': 3}[side]
+            else:
+                step = 5 + ((x + y) % 16 in (4, 5, 6, 7, 10, 11))
+            t.put(x, y, 'enamel', step)
+
+
+def sheet_iron(t, x0, y0, x1, y1, rim='nesw', mat='iron'):
     """Cast plate: a shadow along the frame, a lit edge inside it, then ragged bands of light."""
     for y in range(y0, y1):
         wide, bright = GLOW[(y - y0) % (len(GLOW) if 'n' in rim else 8)]      # a run that goes on repeats every block
@@ -130,7 +164,9 @@ def sheet_iron(t, x0, y0, x1, y1, rim='nesw'):
                 step = 6 if d['n'] == 1 and 'n' in rim and side > 1 else 5 if d['w'] == 1 else 3
             else:
                 step = 4 + (off <= wide) + (off <= bright)
-            t.put(x, y, 'iron', step)
+            t.put(x, y, mat, step)
+            if mat == 'rust_sheet' and off > wide + 1 and mossy(x, y):
+                t.put(x, y, 'moss', near > 0)
 
 
 def p_frame(t, m):

@@ -220,6 +220,25 @@ O bloco acima do topo agora precisa estar livre para colocar um lift. Com o topo
 
 **Verificado em 26/12/2026.** `check_models.py` sem erro, 19 GameTests em cada loader, captura em cliente real nos três e o alinhamento conferido em uma cópia de um mundo antigo no NeoForge.
 
+## Brackets, Weathered Iron e Train Casing · 26/12/2026
+
+[No jogo](../../runs/visual-review/jogo-brackets.jpg), arquivo local.
+
+| Novo | Desenho |
+| --- | --- |
+| Wooden e Metal Bracket | Uma placa de 10 × 10 px em cada lado do segmento, encostada no bloco vizinho. No aberto, duas garras saem dela e abraçam o trilho por fora, na frente e atrás |
+| Weathered Iron Block | Ferro marrom com pontos de musgo e um rebite claro em cada canto |
+| Train Casing | Moldura dourada clara e miolo escuro polido, com um reflexo inclinado |
+
+- **Passagem das bandejas livre.** As garras terminam em x = 3 na frente. A bandeja começa em x = 4, e a maior carga, em x = 3,5. O `check_models.py` passa as bandejas e a carga por elas: folga de 0,50 e 1,07 px, as mesmas de antes.
+- **Fechado.** A carcaça já cobre os trilhos, então o bracket é só a placa de cada lado.
+- **Portas.** Não aceitam bracket.
+- **Versão inicial**, para refinar. Pontos em aberto: o desenho da garra, a altura da placa e se o bracket deve ficar só do lado clicado.
+
+**Verificado em 26/12/2026.** `check_models.py` sem erro, 20 GameTests em cada loader e captura em cliente real nos três. Sem teste com shaders nem em servidor dedicado.
+
+Os GameTests do Forge rodavam em um mundo comum, com mar, e a água arrastava os itens largados. Agora usam um mundo plano novo a cada execução, como nos outros loaders.
+
 ## 1 · Dar um material quente ao lift padrão · alta
 
 **Evidência.** Sem casing, 0% dos texels visíveis são quentes. Moldura de andesito, trilho de ferro, painel de ferro, bandeja de aço e cortina de borracha têm quase o mesmo cinza. No jogo, ao lado de tijolos de pedra, o lift se confunde com a parede. A chapa de ferro domina a base, embora ferro industrial seja, nos guias, material de peça pesada.

@@ -1,0 +1,207 @@
+{
+  "meta": {
+    "format_version": "4.10",
+    "model_format": "java_block",
+    "box_uv": false
+  },
+  "name": "conveyor_lift_bracket_closed_metal",
+  "ambientocclusion": true,
+  "resolution": {
+    "width": 32,
+    "height": 32
+  },
+  "elements": [
+    {
+      "name": "plate_w",
+      "type": "cube",
+      "uuid": "46756922-f67b-57ef-9f97-30ce1da512e9",
+      "from": [
+        0,
+        4,
+        6
+      ],
+      "to": [
+        1,
+        14,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "autouv": 0,
+      "color": 0,
+      "faces": {
+        "north": {
+          "uv": [
+            10,
+            0,
+            11,
+            10
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            10,
+            10
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            10,
+            0,
+            11,
+            10
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            10,
+            10
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            10,
+            0,
+            11,
+            10
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            10,
+            0,
+            11,
+            10
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "plate_e",
+      "type": "cube",
+      "uuid": "a0755fb6-c1a7-5419-8224-a9da852361b5",
+      "from": [
+        15,
+        4,
+        6
+      ],
+      "to": [
+        16,
+        14,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "autouv": 0,
+      "color": 1,
+      "faces": {
+        "north": {
+          "uv": [
+            10,
+            0,
+            11,
+            10
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            10,
+            10
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            10,
+            0,
+            11,
+            10
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            10,
+            10
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            10,
+            0,
+            11,
+            10
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            10,
+            0,
+            11,
+            10
+          ],
+          "texture": 0
+        }
+      }
+    }
+  ],
+  "outliner": [
+    {
+      "name": "conveyor_lift_bracket_closed_metal",
+      "uuid": "a992af65-ebd2-5af5-b110-d9d78e8839cf",
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "isOpen": true,
+      "children": [
+        "46756922-f67b-57ef-9f97-30ce1da512e9",
+        "a0755fb6-c1a7-5419-8224-a9da852361b5"
+      ]
+    }
+  ],
+  "textures": [
+    {
+      "name": "conveyor_lift_bracket_closed_metal.png",
+      "id": "0",
+      "uuid": "c0015dff-3265-55fc-90f5-62d70ff897a9",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABNklEQVR42u3TQUvCYBjA8f+rE2TGDttuHqxBlAdhBl2ys4dOfQShr9SpSx8gkEGkYB4KNMIOfYPqVJfZYdAcmKxDbDhTUdPb+4Oxhz0P7/PwskfUamchYzzPQ9M0Js36HuUm1etXggUonudRLNm0Gs7UgurJKXftJgCapvH69oKhm3G8s20lmlUqxyFLUABaDQc1t4Whm/Q/3UTB89MDw+E3APmCRb5g0blvUyzZ5AvWnwO73Y5YegBgavNIJvNbdnlxDsDu3n4c/5cSBD7AzObj7PIBX76fiHOqyvvHzeoDZLPqwsWu24/jgT9IvFceYF7S0E2iGwLo9R4Fa5aa1zwS/YSbkIpWLaeqiScIfILAp3x4tNEhFIDb5jVhOEKIdCIZhiNaDQch0vEmSJIkSZIkSZK0bj/1V2z+SIQ1IQAAAABJRU5ErkJggg==",
+      "width": 32,
+      "height": 32,
+      "uv_width": 32,
+      "uv_height": 32,
+      "particle": true,
+      "mode": "bitmap",
+      "saved": false
+    }
+  ]
+}

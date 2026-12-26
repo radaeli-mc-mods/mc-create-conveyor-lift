@@ -8,6 +8,7 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 public final class LiftBlockProperties1201 {
     public static final EnumProperty<Part> PART = EnumProperty.create("part", Part.class);
     public static final EnumProperty<Casing> CASING = EnumProperty.create("casing", Casing.class);
+    public static final EnumProperty<Bracket> BRACKET = EnumProperty.create("bracket", Bracket.class);
 
     private LiftBlockProperties1201() {
     }
@@ -37,12 +38,32 @@ public final class LiftBlockProperties1201 {
         }
     }
 
+    /** Clamps on the sides of a segment between the ports. */
+    public enum Bracket implements StringRepresentable {
+        NONE("none"),
+        WOODEN("wooden"),
+        METAL("metal");
+
+        private final String serializedName;
+
+        Bracket(String serializedName) {
+            this.serializedName = serializedName;
+        }
+
+        @Override
+        public String getSerializedName() {
+            return serializedName;
+        }
+    }
+
     public enum Casing implements StringRepresentable {
         NONE(LiftCasing.NONE),
         ANDESITE(LiftCasing.ANDESITE),
         BRASS(LiftCasing.BRASS),
         COPPER(LiftCasing.COPPER),
-        INDUSTRIAL_IRON(LiftCasing.INDUSTRIAL_IRON);
+        INDUSTRIAL_IRON(LiftCasing.INDUSTRIAL_IRON),
+        WEATHERED_IRON(LiftCasing.WEATHERED_IRON),
+        RAILWAY(LiftCasing.RAILWAY);
 
         private final LiftCasing common;
 

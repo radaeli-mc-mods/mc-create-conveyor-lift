@@ -1,0 +1,7 @@
+{
+  "parent": "create_conveyor_lift:block/conveyor_lift/closed/middle_window_hood",
+  "textures": {
+    "0": "create_conveyor_lift:block/conveyor_lift/closed/weathered_iron",
+    "particle": "create:block/weathered_iron_block"
+  }
+}

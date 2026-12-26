@@ -35,6 +35,8 @@ A boarded column between two closed cabinets. `blockbench/tools/open_lift.py` ho
 | Brass Casing | Brass | Dark wood |
 | Copper Casing | Copper | Dark grey boards |
 | Industrial Iron Block | Dark iron with a bright rivet in each corner | Cast iron plates |
+| Weathered Iron Block | Brown iron with specks of moss and a bright rivet in each corner | Cast plates in brown, with moss in their shadows |
+| Train Casing | Bright gold | Dark polished plate with a slanted sheen |
 
 ## Shaft openings
 
@@ -138,6 +140,20 @@ The mouth of a port is as tall as a Belt tunnel, so it reaches into the block ab
 ## Items by hand
 
 A right click puts items in, or takes them out with an empty hand, only on the curtain of a mouth: 12 px wide, from 13 to 23 px above the floor of its port. Everywhere else the player places blocks as on any other block. A click with a casing or the Wrench works on the whole lift.
+
+## Brackets
+
+A Wooden or Metal Bracket goes on any segment between the ports with a right click. A second one of the other kind takes its place. The Wrench takes the bracket off before the casing. Both come back when the lift is broken.
+
+| Part | Place, for a lift that faces north |
+|---|---|
+| Plate, one per side | x 0 to 1, y 4 to 14, z 6 to 16. It lies against the block beside the lift |
+| Front jaw, open lift | x 1 to 3, z 7 to 9, in front of the channel |
+| Back jaw, open lift | x 1 to 4, z 15 to 16, behind the channel |
+
+- The jaws hold the channels from outside. Trays start at x = 4 and the largest cargo at x = 3.5, so nothing crosses their way. `check_models.py` runs the trays and the cargo past them.
+- The shell of an enclosed lift already covers the channels, so its bracket is the two plates.
+- Nothing starts below 4 px, where the cabinet of the base ends.
 
 ## Items by Funnel and Chute
 

@@ -192,11 +192,89 @@
           "name": "Enclosed, from behind · Industrial Iron",
           "profile": "horns-browser",
           "model": "../../build/model-preview/closed_industrial_iron_back.bbmodel"
+        },
+        {
+          "name": "Open · Weathered Iron",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/open_weathered_iron.bbmodel"
+        },
+        {
+          "name": "Enclosed · Weathered Iron",
+          "text": "Glass below, wall above.",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/closed_weathered_iron.bbmodel"
+        },
+        {
+          "name": "Enclosed, from behind · Weathered Iron",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/closed_weathered_iron_back.bbmodel"
+        },
+        {
+          "name": "Open · Train Casing",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/open_railway.bbmodel"
+        },
+        {
+          "name": "Enclosed · Train Casing",
+          "text": "Glass below, wall above.",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/closed_railway.bbmodel"
+        },
+        {
+          "name": "Enclosed, from behind · Train Casing",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/closed_railway_back.bbmodel"
         }
       ]
     },
     {
-      "name": "05   Docking",
+      "name": "05   Brackets",
+      "text": "Clamps on the segments between the ports. They hold the tracks from the sides, clear of the trays and their cargo.",
+      "previews": [
+        {
+          "name": "Open · wooden",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/bracket_open_wooden_north.bbmodel"
+        },
+        {
+          "name": "Open · wooden, from behind",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/bracket_open_wooden_south.bbmodel"
+        },
+        {
+          "name": "Open · metal",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/bracket_open_metal_north.bbmodel"
+        },
+        {
+          "name": "Open · metal, from behind",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/bracket_open_metal_south.bbmodel"
+        },
+        {
+          "name": "Enclosed · wooden",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/bracket_closed_wooden_north.bbmodel"
+        },
+        {
+          "name": "Enclosed · wooden, from behind",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/bracket_closed_wooden_south.bbmodel"
+        },
+        {
+          "name": "Enclosed · metal",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/bracket_closed_metal_north.bbmodel"
+        },
+        {
+          "name": "Enclosed · metal, from behind",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/bracket_closed_metal_south.bbmodel"
+        }
+      ]
+    },
+    {
+      "name": "06   Docking",
       "text": "The tracks follow the base. The top mouth turns on its own.",
       "previews": [
         {
@@ -244,7 +322,7 @@
       ]
     },
     {
-      "name": "06   Items and parts",
+      "name": "07   Items and parts",
       "text": "Inventory icons and the parts that move.",
       "previews": [
         {

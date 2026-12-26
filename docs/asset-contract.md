@@ -22,7 +22,8 @@ Both share the block entity, the logic and the moving parts.
 | `part` | `bottom`, `middle`, `top` | both | Segment |
 | `facing` | horizontal | both | Mouth of a port. Middles follow the bottom |
 | `track` | horizontal | both | Side the trays travel on: the `facing` of the bottom, on every segment |
-| `casing` | `none`, `andesite`, `brass`, `copper`, `industrial_iron` | both | Texture set |
+| `casing` | `none`, `andesite`, `brass`, `copper`, `industrial_iron`, `weathered_iron`, `railway` | both | Texture set. `railway` is the Train Casing |
+| `bracket` | `none`, `wooden`, `metal` | both | Clamps on both sides. Only a `middle` can have one |
 | `window` | `true`, `false` | enclosed | Glass (default) or wall. Only changes `middle` |
 | `hood` | `true`, `false` | both | `true` on the segment right above the bottom. Its board clears the tray that turns below, and its shell clears the mouth |
 | `joint` | `true`, `false` | both | `true` if the segment below has another casing or, in the enclosed lift, another window. Always `false` on a segment with `hood` and on the head of an enclosed lift |
@@ -53,8 +54,9 @@ Under `assets/create_conveyor_lift/textures/block/conveyor_lift/`.
 
 | Texture | Used by |
 |---|---|
-| `open/default`, `open/andesite`, `open/brass`, `open/copper`, `open/industrial_iron` | Open lift, one sheet per casing |
-| `closed/default`, `closed/andesite`, `closed/brass`, `closed/copper`, `closed/industrial_iron` | Enclosed lift, one sheet per casing |
+| `open/default`, `open/andesite`, `open/brass`, `open/copper`, `open/industrial_iron`, `open/weathered_iron`, `open/railway` | Open lift, one sheet per casing |
+| `closed/default`, `closed/andesite`, `closed/brass`, `closed/copper`, `closed/industrial_iron`, `closed/weathered_iron`, `closed/railway` | Enclosed lift, one sheet per casing |
+| `bracket/wooden`, `bracket/metal` | Brackets of both lifts. Their models are `bracket/open_*`, with jaws, and `bracket/closed_*`, plates only |
 | `shelf` | Trays and flaps of both lifts |
 | `open/item`, `closed/item` | Item models of the open and the enclosed lift |
 

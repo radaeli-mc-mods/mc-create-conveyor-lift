@@ -41,11 +41,13 @@ def boxes(name, up=0, facing='north'):
     return out
 
 
-def lift(style, height, top):
+def lift(style, height, top, bracket=False):
     """Every static box of a lift whose bottom faces north. An enclosed one has a window right above its bottom."""
     parts, up = boxes(style + '/bottom'), 16 * (height - 1)
     for i in range(1, height - 1):
         parts += boxes(style + '/middle' + ('' if i > 1 else '_hood' if style == 'open' else '_window_hood'), 16 * i)
+        if bracket:
+            parts += boxes(f'bracket/{style}_metal', 16 * i)
     parts += boxes('open/top_track' + ('_hood' if height == 2 else ''), up)
     if style == 'open':
         return parts + boxes('open/top_port', up, top)
@@ -85,7 +87,7 @@ def check_format():
 
 def check_grid():
     """Both lifts are drawn in whole pixels, except for the recess around a shaft."""
-    for path in (*(BLOCK / 'open').glob('*.json'), *(BLOCK / 'closed').glob('*.json')):
+    for path in (*(BLOCK / 'open').glob('*.json'), *(BLOCK / 'closed').glob('*.json'), *(BLOCK / 'bracket').glob('*.json')):
         for e in json.loads(path.read_text(encoding='utf-8')).get('elements', ()):
             if any(v != int(v) for v in e['from'] + e['to']) and e['name'].split('_')[0] not in ('socket', 'reveal', 'hem'):
                 errors.append(f"{path.name}: {e['name']} is off the pixel grid")
@@ -183,9 +185,9 @@ def posed(points, pose):
     return np.stack([points[:, 0], y + dy * c - dz * s, z + dy * s + dz * c], 1)
 
 
-def check_motion(style, height, top):
+def check_motion(style, height, top, bracket=False):
     """Runs one tray around the whole circuit past the lift, its shafts and the cargo it meets."""
-    static = lift(style, height, top)
+    static = lift(style, height, top, bracket)
     for up, facing in ((0, 'north'), (16 * (height - 1), top)):
         for a, b in (((0, 6, 6), (1, 10, 10)), ((15, 6, 6), (16, 10, 10))):
             a, b = np.array(a, float), np.array(b, float)
@@ -223,7 +225,7 @@ def check_motion(style, height, top):
                     hits[key] = max(hits.get(key, 0), depth)
                 if 'pin' not in name:
                     clearance = min(clearance, np.linalg.norm(np.maximum(gap, 0), axis=1).min())
-    label = f'{style} {height} blocks, top {top}'
+    label = f'{style} {height} blocks, top {top}' + (', brackets' if bracket else '')
     print(f'motion {label}: tray clearance {clearance:.2f} px, cargo clearance {cargo_gap:.2f} px')
     if cargo_gap <= 0:
         errors.append(f'motion {label}: a tray cuts through cargo by {-cargo_gap:.2f} px')
@@ -233,9 +235,9 @@ def check_motion(style, height, top):
         errors.append(f'motion {label}: {part} enters {other} by {depth:.2f} px')
 
 
-def check_cargo(style, height, top):
+def check_cargo(style, height, top, bracket=False):
     """A 9 px package crosses both mouths at belt height and rides between them."""
-    static, half, up = lift(style, height, top), PACKAGE / 2, 16 * (height - 1)
+    static, half, up = lift(style, height, top, bracket), PACKAGE / 2, 16 * (height - 1)
     ride = (np.array((8 - half, 13, 6.5 - half)), np.array((8 + half, 13 + up + PACKAGE, 6.5 + half)))
     sweeps = [('ride', *ride), ('bottom mouth', np.array((8 - half, 13, -half)), np.array((8 + half, 13 + PACKAGE, 6.5 + half)))]
     out = {'north': (0, -1), 'south': (0, 1), 'east': (1, 0), 'west': (-1, 0)}[top]
@@ -274,5 +276,9 @@ if __name__ == '__main__':
                 check_cargo(style, height, top)
         for height, top in ((2, 'north'), (3, 'north'), (3, 'east'), (3, 'south')):
             check_motion(style, height, top)
+        check_coplanar(f'{style} 4 brackets', lift(style, 4, 'north', True))
+        check_holes(f'{style} 4 brackets', lift(style, 4, 'north', True))
+        check_cargo(style, 4, 'north', True)
+        check_motion(style, 3, 'north', True)
     print('\n'.join(errors) if errors else 'all checks passed')
     sys.exit(bool(errors))

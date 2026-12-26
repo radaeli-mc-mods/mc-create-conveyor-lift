@@ -324,12 +324,22 @@ def build_scenes():
     show('Block on a tray', 'Same height as items on Belts and Depots.', s, 'tray_block')
 
     topic('04   Casings', 'The geometry stays: a casing only swaps the texture, on both items.')
-    for casing, label in (('andesite', 'Andesite'), ('brass', 'Brass'), ('copper', 'Copper'), ('industrial_iron', 'Industrial Iron')):
+    for casing, label in (('andesite', 'Andesite'), ('brass', 'Brass'), ('copper', 'Copper'), ('industrial_iron', 'Industrial Iron'),
+                          ('weathered_iron', 'Weathered Iron'), ('railway', 'Train Casing')):
         show(f'Open · {label}', '', column('open', casing), f'open_{casing}')
         show(f'Enclosed · {label}', 'Glass below, wall above.', column('closed', casing, [True, False]), f'closed_{casing}')
         show(f'Enclosed, from behind · {label}', '', column('closed', casing, [True, False], 'south'), f'closed_{casing}_back')
 
-    topic('05   Docking', 'The tracks follow the base. The top mouth turns on its own.')
+    topic('05   Brackets', 'Clamps on the segments between the ports. They hold the tracks from the sides, clear of the trays and their cargo.')
+    for style, title in (('open', 'Open'), ('closed', 'Enclosed')):
+        for material in ('wooden', 'metal'):
+            for facing, view in (('north', ''), ('south', ', from behind')):
+                s = column(style, facing=facing)
+                for i in (1, 2):
+                    s.add(f'{LIFT}bracket/{style}_{material}', (0, i, 0), facing)
+                show(f'{title} · {material}{view}', '', s, f'bracket_{style}_{material}_{facing}')
+
+    topic('06   Docking', 'The tracks follow the base. The top mouth turns on its own.')
     for top, label in (('north', 'Top at 0°'), ('east', 'Top at 90°'), ('south', 'Top at 180°')):
         for style, title in (('open', 'open'), ('closed', 'enclosed')):
             s = Scene(lib).lift(3, 'north', top, style=style).belt((0, 0, 0), 'north', 2, 'package').belt((0, 2, 0), top, 2, 'package')
@@ -338,7 +348,7 @@ def build_scenes():
         s = Scene(lib).lift(2, 'north', 'south', style=style).belt((0, 0, 0), 'north', 2).belt((0, 1, 0), 'south', 2)
         show(f'Two blocks, {title}', 'Minimum height.', s.trays(2, .25), f'dock_min_{style}')
 
-    topic('06   Items and parts', 'Inventory icons and the parts that move.')
+    topic('07   Items and parts', 'Inventory icons and the parts that move.')
     show('Conveyor Lift', 'The board and the tray between the cabinets.', model='item/conveyor_lift')
     show('Enclosed Conveyor Lift', 'The same lift behind glass.', model='item/enclosed_conveyor_lift')
     show('Tray', 'Industrial iron plate with a rubber mat.', model='block/conveyor_lift/shelf')

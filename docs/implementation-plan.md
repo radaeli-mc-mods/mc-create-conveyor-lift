@@ -41,7 +41,8 @@ O **Create: Conveyor Lift** traz o conceito do Conveyor Lift do *Satisfactory* p
 
 ### 2.3 Tier único e Casings
 - **Tier único**: exatamente como o *Mechanical Belt*, não há múltiplos tiers de velocidade — a vazão escala unicamente com RPM.
-- **Casings cosméticos**: clique direito com **Andesite Casing**, **Brass Casing**, **Copper Casing** ou **Industrial Iron Block** reveste o segmento/coluna mantendo tanto o modo exposto quanto o fechado; clicar novamente com o mesmo casing retorna ao visual padrão. A **Wrench** também remove: em um segmento com casing, o primeiro clique tira e devolve o casing; só o seguinte gira a boca ou alterna a janela.
+- **Casings cosméticos**: clique direito com **Andesite Casing**, **Brass Casing**, **Copper Casing**, **Train Casing**, **Industrial Iron Block** ou **Weathered Iron Block** reveste o segmento/coluna mantendo tanto o modo exposto quanto o fechado; clicar novamente com o mesmo casing retorna ao visual padrão. A **Wrench** também remove: em um segmento com casing, o primeiro clique tira e devolve o casing; só o seguinte gira a boca ou alterna a janela.
+- **Brackets**: clique direito com **Wooden Bracket** ou **Metal Bracket** prende uma garra em cada lado de um segmento do meio. As portas não aceitam. A Wrench tira o bracket antes do casing.
 
 ### 2.4 Cinética (RPM / SU) e sentido
 - **Eixos (Shafts)**: disponíveis nas duas laterais horizontais perpendiculares à boca tanto na base (`BOTTOM`) quanto no topo (`TOP`), idêntico às polias do Mechanical Belt.

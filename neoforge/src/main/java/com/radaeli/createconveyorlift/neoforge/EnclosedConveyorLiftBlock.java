@@ -17,6 +17,7 @@ public class EnclosedConveyorLiftBlock extends ConveyorLiftBlock {
     public static final BooleanProperty WINDOW = BooleanProperty.create("window");
 
     private static final VoxelShaper COLUMN_SHAPE = shaper(Block.box(1.0, 0.0, 0.0, 15.0, 16.0, 16.0));
+    private static final VoxelShaper COLUMN_BRACKET_SHAPE = shaper(Block.box(1.0, 0.0, 0.0, 15.0, 16.0, 16.0), BRACKET_SHAPE);
     private static final VoxelShape HEAD_SHAPE = Block.box(0.0, 0.0, 0.0, 16.0, 32.0, 16.0);
     /** Head of a lift that is two blocks tall. The mouth of the bottom reaches up in front of it. */
     private static final VoxelShaper LOW_HEAD_SHAPE = shaper(
@@ -46,7 +47,7 @@ public class EnclosedConveyorLiftBlock extends ConveyorLiftBlock {
     protected VoxelShape segmentShape(BlockState state) {
         return switch (state.getValue(LiftBlockProperties.PART)) {
             case BOTTOM -> super.segmentShape(state);
-            case MIDDLE -> COLUMN_SHAPE.get(state.getValue(FACING));
+            case MIDDLE -> (hasBracket(state) ? COLUMN_BRACKET_SHAPE : COLUMN_SHAPE).get(state.getValue(FACING));
             case TOP -> state.getValue(HOOD) ? LOW_HEAD_SHAPE.get(state.getValue(TRACK)) : HEAD_SHAPE;
         };
     }

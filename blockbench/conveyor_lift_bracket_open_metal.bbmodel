@@ -1,0 +1,523 @@
+{
+  "meta": {
+    "format_version": "4.10",
+    "model_format": "java_block",
+    "box_uv": false
+  },
+  "name": "conveyor_lift_bracket_open_metal",
+  "ambientocclusion": true,
+  "resolution": {
+    "width": 32,
+    "height": 32
+  },
+  "elements": [
+    {
+      "name": "plate_w",
+      "type": "cube",
+      "uuid": "eb30c054-5d97-5936-889b-9ec094f6c22a",
+      "from": [
+        0,
+        4,
+        6
+      ],
+      "to": [
+        1,
+        14,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "autouv": 0,
+      "color": 0,
+      "faces": {
+        "north": {
+          "uv": [
+            10,
+            0,
+            11,
+            10
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            10,
+            10
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            10,
+            0,
+            11,
+            10
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            10,
+            10
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            10,
+            0,
+            11,
+            10
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            10,
+            0,
+            11,
+            10
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "plate_e",
+      "type": "cube",
+      "uuid": "f2bbd39e-1ea9-51c2-9e03-bfbc0d264f3a",
+      "from": [
+        15,
+        4,
+        6
+      ],
+      "to": [
+        16,
+        14,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "autouv": 0,
+      "color": 1,
+      "faces": {
+        "north": {
+          "uv": [
+            10,
+            0,
+            11,
+            10
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            10,
+            10
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            10,
+            0,
+            11,
+            10
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            10,
+            10
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            10,
+            0,
+            11,
+            10
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            10,
+            0,
+            11,
+            10
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "jaw_front_w",
+      "type": "cube",
+      "uuid": "a97f9624-fcda-5a0e-8117-b8b5edd14357",
+      "from": [
+        1,
+        6,
+        7
+      ],
+      "to": [
+        3,
+        12,
+        9
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "autouv": 0,
+      "color": 2,
+      "faces": {
+        "north": {
+          "uv": [
+            14,
+            0,
+            16,
+            6
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            14,
+            0,
+            16,
+            6
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "texture": null
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "texture": null
+        },
+        "up": {
+          "uv": [
+            20,
+            0,
+            22,
+            2
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            20,
+            0,
+            22,
+            2
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "jaw_front_e",
+      "type": "cube",
+      "uuid": "9d497125-7015-5a61-bb1d-5aa79c57c964",
+      "from": [
+        13,
+        6,
+        7
+      ],
+      "to": [
+        15,
+        12,
+        9
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "autouv": 0,
+      "color": 3,
+      "faces": {
+        "north": {
+          "uv": [
+            14,
+            0,
+            16,
+            6
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "texture": null
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "texture": null
+        },
+        "west": {
+          "uv": [
+            14,
+            0,
+            16,
+            6
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            20,
+            0,
+            22,
+            2
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            20,
+            0,
+            22,
+            2
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "jaw_back_w",
+      "type": "cube",
+      "uuid": "691545bc-0b60-5369-8f9c-41926d3db6bf",
+      "from": [
+        1,
+        6,
+        15
+      ],
+      "to": [
+        4,
+        12,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "autouv": 0,
+      "color": 4,
+      "faces": {
+        "north": {
+          "uv": [
+            11,
+            0,
+            14,
+            6
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            16,
+            0,
+            17,
+            6
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            11,
+            0,
+            14,
+            6
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "texture": null
+        },
+        "up": {
+          "uv": [
+            17,
+            0,
+            20,
+            1
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            17,
+            0,
+            20,
+            1
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "jaw_back_e",
+      "type": "cube",
+      "uuid": "335e46c3-0c65-55bd-999e-5e9216f43727",
+      "from": [
+        12,
+        6,
+        15
+      ],
+      "to": [
+        15,
+        12,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "autouv": 0,
+      "color": 5,
+      "faces": {
+        "north": {
+          "uv": [
+            11,
+            0,
+            14,
+            6
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "texture": null
+        },
+        "south": {
+          "uv": [
+            11,
+            0,
+            14,
+            6
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            16,
+            0,
+            17,
+            6
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            17,
+            0,
+            20,
+            1
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            17,
+            0,
+            20,
+            1
+          ],
+          "texture": 0
+        }
+      }
+    }
+  ],
+  "outliner": [
+    {
+      "name": "conveyor_lift_bracket_open_metal",
+      "uuid": "2715c2ad-14df-53d9-8067-37839407419d",
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "isOpen": true,
+      "children": [
+        "eb30c054-5d97-5936-889b-9ec094f6c22a",
+        "f2bbd39e-1ea9-51c2-9e03-bfbc0d264f3a",
+        "a97f9624-fcda-5a0e-8117-b8b5edd14357",
+        "9d497125-7015-5a61-bb1d-5aa79c57c964",
+        "691545bc-0b60-5369-8f9c-41926d3db6bf",
+        "335e46c3-0c65-55bd-999e-5e9216f43727"
+      ]
+    }
+  ],
+  "textures": [
+    {
+      "name": "conveyor_lift_bracket_open_metal.png",
+      "id": "0",
+      "uuid": "a44458d6-8c55-578d-9354-5069eca69767",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABNklEQVR42u3TQUvCYBjA8f+rE2TGDttuHqxBlAdhBl2ys4dOfQShr9SpSx8gkEGkYB4KNMIOfYPqVJfZYdAcmKxDbDhTUdPb+4Oxhz0P7/PwskfUamchYzzPQ9M0Js36HuUm1etXggUonudRLNm0Gs7UgurJKXftJgCapvH69oKhm3G8s20lmlUqxyFLUABaDQc1t4Whm/Q/3UTB89MDw+E3APmCRb5g0blvUyzZ5AvWnwO73Y5YegBgavNIJvNbdnlxDsDu3n4c/5cSBD7AzObj7PIBX76fiHOqyvvHzeoDZLPqwsWu24/jgT9IvFceYF7S0E2iGwLo9R4Fa5aa1zwS/YSbkIpWLaeqiScIfILAp3x4tNEhFIDb5jVhOEKIdCIZhiNaDQch0vEmSJIkSZIkSZK0bj/1V2z+SIQ1IQAAAABJRU5ErkJggg==",
+      "width": 32,
+      "height": 32,
+      "uv_width": 32,
+      "uv_height": 32,
+      "particle": true,
+      "mode": "bitmap",
+      "saved": false
+    }
+  ]
+}
