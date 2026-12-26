@@ -1,7 +1,7 @@
 {
   "parent": "create_conveyor_lift:block/conveyor_lift/closed/middle",
   "textures": {
-    "0": "create_conveyor_lift:block/conveyor_lift/brass",
+    "0": "create_conveyor_lift:block/conveyor_lift/closed/brass",
     "particle": "create:block/brass_casing"
   }
 }

@@ -50,16 +50,23 @@ public class ConveyorLiftBlock extends KineticBlock
     /** Side the trays carry on, which is where the bottom faces. */
     public static final DirectionProperty TRACK = DirectionProperty.create("track", Direction.Plane.HORIZONTAL);
 
-    private static final VoxelShape TRACKS = Block.box(0.5, 0.0, 9.0, 15.5, 16.0, 15.0);
-    private static final VoxelShape MOUTH = Block.box(0.0, 13.0, 0.0, 16.0, 24.0, 1.0);
+    private static final VoxelShape TRACKS = Block.box(1.0, 0.0, 9.0, 15.0, 16.0, 15.0);
+    /** The walls of the cabinet reach 4 px into the segment above. */
     private static final VoxelShaper BOTTOM_SHAPE = shaper(
             Block.box(0.0, 0.0, 0.0, 16.0, 13.0, 16.0),
             Block.box(0.0, 13.0, 0.0, 16.0, 16.0, 1.0),
+            Block.box(0.0, 13.0, 1.0, 1.0, 20.0, 15.0),
+            Block.box(15.0, 13.0, 1.0, 16.0, 20.0, 15.0),
+            Block.box(0.0, 13.0, 15.0, 16.0, 20.0, 16.0),
             TRACKS
     );
-    private static final VoxelShaper MIDDLE_SHAPE = shaper(TRACKS, Block.box(3.0, 0.0, 2.0, 13.0, 16.0, 9.0));
-    private static final VoxelShaper TOP_TRACK_SHAPE = shaper(TRACKS, Block.box(3.0, 0.0, 2.0, 13.0, 13.0, 9.0));
-    private static final VoxelShaper TOP_PORT_SHAPE = shaper(Block.box(0.0, 11.0, 0.0, 16.0, 13.0, 16.0), MOUTH);
+    private static final VoxelShaper MIDDLE_SHAPE = shaper(TRACKS, Block.box(4.0, 0.0, 2.0, 12.0, 16.0, 9.0));
+    private static final VoxelShaper TOP_TRACK_SHAPE = shaper(TRACKS, Block.box(4.0, 0.0, 2.0, 12.0, 9.0, 9.0));
+    private static final VoxelShaper TOP_PORT_SHAPE = shaper(
+            Block.box(0.0, 9.0, 0.0, 16.0, 25.0, 16.0),
+            Block.box(0.0, 4.0, 4.0, 1.0, 9.0, 12.0),
+            Block.box(15.0, 4.0, 4.0, 16.0, 9.0, 12.0)
+    );
     private static final VoxelShape[] TOP_SHAPES = topShapes();
 
     private static final ThreadLocal<Boolean> DESTROYING = ThreadLocal.withInitial(() -> Boolean.FALSE);

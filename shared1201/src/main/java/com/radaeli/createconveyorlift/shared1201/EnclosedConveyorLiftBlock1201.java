@@ -20,8 +20,13 @@ public class EnclosedConveyorLiftBlock1201 extends ConveyorLiftBlock1201 {
     /** Whether the mouth at the bottom of the lift reaches up into this segment. */
     public static final BooleanProperty HOOD = BooleanProperty.create("hood");
 
-    private static final VoxelShaper COLUMN_SHAPE = shaper(Block.box(0.0, 0.0, 0.0, 16.0, 16.0, 15.5));
-    private static final VoxelShaper HEAD_SHAPE = shaper(Block.box(0.0, 0.0, 0.0, 16.0, 24.0, 16.0));
+    private static final VoxelShaper COLUMN_SHAPE = shaper(Block.box(1.0, 0.0, 0.0, 15.0, 16.0, 16.0));
+    private static final VoxelShape HEAD_SHAPE = Block.box(0.0, 0.0, 0.0, 16.0, 25.0, 16.0);
+    /** Head of a lift that is two blocks tall. The mouth of the bottom reaches up in front of it. */
+    private static final VoxelShaper LOW_HEAD_SHAPE = shaper(
+            Block.box(0.0, 9.0, 0.0, 16.0, 25.0, 16.0),
+            Block.box(0.0, 4.0, 1.0, 16.0, 9.0, 16.0)
+    );
 
     public EnclosedConveyorLiftBlock1201(Properties properties) {
         super(properties);
@@ -41,8 +46,11 @@ public class EnclosedConveyorLiftBlock1201 extends ConveyorLiftBlock1201 {
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        boolean head = state.getValue(LiftBlockProperties1201.PART) == LiftBlockProperties1201.Part.TOP;
-        return (head ? HEAD_SHAPE : COLUMN_SHAPE).get(state.getValue(FACING));
+        return switch (state.getValue(LiftBlockProperties1201.PART)) {
+            case BOTTOM -> super.getShape(state, level, pos, context);
+            case MIDDLE -> COLUMN_SHAPE.get(state.getValue(FACING));
+            case TOP -> state.getValue(HOOD) ? LOW_HEAD_SHAPE.get(state.getValue(TRACK)) : HEAD_SHAPE;
+        };
     }
 
     @Override

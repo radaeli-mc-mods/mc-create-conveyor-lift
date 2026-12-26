@@ -23,7 +23,8 @@ O **Create: Conveyor Lift** traz o conceito do Conveyor Lift do *Satisfactory* p
 - **Item/bloco único**: `create_conveyor_lift:conveyor_lift`.
 - **Colocação em 2 cliques** (estilo *Mechanical Belt* / *Chain Conveyor*):
   - **1º clique**: ancora a ponta inicial e a direção da boca (com snap automático ao clicar encostado em Belts, Funnels, Depots, Chutes ou inventários).
-  - **Preview fantasma**: ao mirar na vertical (para cima ou para baixo), renderiza o contorno da coluna inteira e a direção da segunda boca em tempo real.
+  - **Preview fantasma**: ao mirar na vertical (para cima ou para baixo), renderiza as duas pontas translúcidas, com os modelos reais, e as partículas do Belt do Create entre elas (verdes se o elevador cabe, vermelhas se não).
+  - **Scroll**: gira a ponta em posicionamento em 90°. Antes de mirar a segunda ponta, gira a primeira enquanto o jogador olha para ela.
   - **2º clique**: constrói o multibloco vertical completo; `Shift + clique` no ar cancela a âncora.
 - **Altura**: mínima de `2` blocos e máxima padrão de `32` blocos (configurável).
 - **Custo em Survival**: **idêntico ao Mechanical Belt original — 1 item de Conveyor Lift por elevador inteiro**, independentemente da altura. Quebrar ou desmontar devolve 1 item de Conveyor Lift, todos os casings aplicados e todos os itens que estavam sendo transportados.
@@ -56,9 +57,11 @@ O **Create: Conveyor Lift** traz o conceito do Conveyor Lift do *Satisfactory* p
   - Interação manual com clique direito para inserir/retirar item na boca.
 
 ### 2.6 Direção visual e animação das prateleiras
+- **Lift aberto**: coluna com painel de madeira entre dois gabinetes fechados de andesito e madeira, que escondem a virada das bandejas. As bandejas, comuns aos dois lifts, são de Industrial Iron com uma manta de borracha nos tons do Belt. Medidas em [visual-spec.md](visual-spec.md).
+- **Lift fechado**: o lift aberto com uma cabine em volta da coluna. O topo é um gabinete de bloco inteiro, e cada segmento do meio alterna entre vidro e parede.
 - **Identidade Create**: estrutura em **Industrial Iron + Andesite** com bordas chanfradas, bocais no estilo Tunnel/Funnel (borda escura emborrachada onde o Belt encaixa visualmente), molduras de madeira/Brass nos casings e vidro no estilo do Chute na janela exposta.
 - **Prateleiras articuladas (paternoster)**:
-  - Partial model `conveyor_lift_shelf` com roletes metálicos claros, braços laterais e pinos de latão correndo no trilho interno.
+  - Partial model `shelf`: chapa de Industrial Iron com manta de borracha e um pino correndo no trilho interno.
   - Animação contínua sincronizada 1:1 com cada item/package: abre (`-90° → 0°`) na boca de entrada, desloca-se na horizontal pelo poço e recolhe (`0° → +90°`) na boca de saída.
 - **Renderização**: instanciada via **Flywheel 1.0** com fallback completo em `BlockEntityRenderer`.
 
@@ -100,7 +103,7 @@ create-conveyor-lift/
 - **Critério de aceite**: todos os ângulos, encaixes, folgas de eixo e estados (exposto/fechado/casings) aprovados no preview studio.
 
 ### Fase 2 — Implementação Core no NeoForge 1.21.1
-- Registro do bloco, block entity, item de colocação em 2 cliques (com `DataComponents` e ghost preview via `Outliner`), creative tab, receita, loot table, tags e traduções (`en_us` / `pt_br`).
+- Registro do bloco, block entity, item de colocação em 2 cliques (com `DataComponents` e ghost preview via `GhostBlocks`), creative tab, receita, loot table, tags e traduções (`en_us` / `pt_br`).
 - Propagação cinética interna com inversão subir/descer, rotação independente das bocas, toggle de janela via Wrench e aplicação/remoção de Casings.
 - Inventário com `TransportedItemStack`, backpressure, `DirectBeltInputBehaviour`, `TransportedItemStackHandlerBehaviour`, `IItemHandler` e suporte completo a `PackageItem` / `PackageEntity`.
 - Renderização das prateleiras articuladas, itens e packages via Flywheel 1.0 + fallback `BlockEntityRenderer`.

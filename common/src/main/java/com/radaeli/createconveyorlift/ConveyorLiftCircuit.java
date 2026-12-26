@@ -48,7 +48,7 @@ public final class ConveyorLiftCircuit {
     public static final float FLAP_Z = -0.75f * PX;
     public static final float FLAP_STEP = 3.0f * PX;
     public static final int FLAP_COUNT = 4;
-    private static final float FLAP_LENGTH = 8.0f;
+    private static final float FLAP_LENGTH = 10.0f;
     private static final float FLAP_ROD = 10.0f;
 
     private static final float RADIUS = (BACK_Z - FRONT_Z) / 2.0f;

@@ -744,6 +744,135 @@
     {
       "when": {
         "part": "top",
+        "track": "north",
+        "casing": "none"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track"
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "track": "east",
+        "casing": "none"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "track": "south",
+        "casing": "none"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "track": "west",
+        "casing": "none"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "track": "north",
+        "casing": "andesite"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_andesite"
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "track": "east",
+        "casing": "andesite"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_andesite",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "track": "south",
+        "casing": "andesite"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_andesite",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "track": "west",
+        "casing": "andesite"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_andesite",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "track": "north",
+        "casing": "brass"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_brass"
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "track": "east",
+        "casing": "brass"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_brass",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "track": "south",
+        "casing": "brass"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_brass",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "track": "west",
+        "casing": "brass"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_brass",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "top",
         "hood": "false",
         "facing": "north",
         "casing": "none"

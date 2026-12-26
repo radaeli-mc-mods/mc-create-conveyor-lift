@@ -17,13 +17,13 @@
       "uuid": "a9551f73-8b2c-5aa8-8c62-f26254236667",
       "from": [
         2,
-        15,
+        13,
         -1
       ],
       "to": [
         5,
         23,
-        -0.5
+        0
       ],
       "origin": [
         8,
@@ -35,55 +35,55 @@
       "faces": {
         "north": {
           "uv": [
-            26,
+            12,
             0,
-            29,
-            8
+            15,
+            10
           ],
           "texture": 0
         },
         "east": {
           "uv": [
-            29,
+            15,
             0,
-            29.5,
-            8
+            16,
+            10
           ],
           "texture": 0
         },
         "south": {
           "uv": [
-            26,
+            12,
             0,
-            29,
-            8
+            15,
+            10
           ],
           "texture": 0
         },
         "west": {
           "uv": [
-            29,
+            15,
             0,
-            29.5,
-            8
+            16,
+            10
           ],
           "texture": 0
         },
         "up": {
           "uv": [
-            0,
-            4,
-            3,
-            4.5
+            8,
+            1,
+            11,
+            2
           ],
           "texture": 0
         },
         "down": {
           "uv": [
-            0,
-            4,
-            3,
-            4.5
+            8,
+            1,
+            11,
+            2
           ],
           "texture": 0
         }
@@ -115,7 +115,7 @@
       "name": "conveyor_lift_flap.png",
       "id": "0",
       "uuid": "fe619454-0497-5fdf-92ef-10655c4a314c",
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAB00lEQVR42u2Sz2vUQBiGn7BZJQmNUcvqrgUPlboKRfAX/g2eBFH8c7wXL6JnL4I96EFBQUFBTwsWwUJt2BI1uyW0S2jXjTuB3XTjKbNZ05YWD17mucw3HzO873zvaA8WFtKNIGAvet0utuPw5t172TMNs3Du8vwFenEs9zPVqrwP0PiyTBzHRJGgUjnJ0oubbK4FlEql0v1OGNIJQwZJgtv8TqqltNbXGSQJm2HIz1aAiEVBXMSCYTJkmAxxThzHNgx+tAKiqM/2r206YcixqSkA9KNlRjspo9EOtVqFxleNu7fOoJ+fr3P73p3Ci05XTvH44SOeLS5q167eSPPiIhaYhjlhxjYMXM+nPnsW1/MRYiDr61cu4bXb8qxlWbieT/ncE00vJxqvnj4vGqjVKCdaoZ+JZ6s04DiAL00AuJ4vY7Asi9/ROKKPnz5oAPrL129ls9n8pu32D6anHVrtcQRZHHkTWda7YTsOG1tbct/v92Wt7yU68WoxKIw/Ly5iIT9gNvZ83et2J0Tz6ByQv3PPmzANk5lqFdswsB2H+uz4XhZHHsuyDm9gZWV530l9Xmrse39u7mKa1aura4czYJpH+FcOErVCoVAoFAqFQqH4L/wBmdnS6GL9GqAAAAAASUVORK5CYII=",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABwUlEQVR42u2TzU7bQBRGT2ACtiOCyQIlgUikUrqgUrrgHVh0icSDsOhTVWLZRcULgGRV0NKqSI0qFUFEIntwY49DnNIFibHdFBR1O2flmevvfr4/Lrw9OLhnDk7PvxAEAVJ6bGxs8vrVNgDVep3u1RW+lJRtO3OXJh0HEHmD/Atpwze7uwghKJVKSOkhxIP8otPhotNJNF3XTXIB+EplPSbnXr+PcI4/8OLlNo5zBsDOThvn+ATvV5wRFX6POTp6T7PVZjDwsSwLw7Co1usZ87xR2TQpm+bMeA8Qq3aF889fGcVjimIRxzljbUXw8dO3wixRs9XOjCzf4n99yGatlrm7vL5+GMGtdImGj9WO4vGsySREUUgQBMnztM2zCCetDpXixDnNxOy1lccdMJaLE2MoisUnqzEMiziOubsbYhgWZdtOZp7HmrS/bJpUK5W/4t+DgIVVu0I0HOU68DTT5XuO6ex9pTKLmD6LW+my1Vjnx88bAFrNGt0b79nkS0vLya/mS5kkDJVKKveVotfvZ5YuT4E52dvbvx8MfDzPpdHY4vDw3dw50izMK4iiEM9zCcOQKArRaDQajUaj0Wg0/8sfiHnUD8zZ8tQAAAAASUVORK5CYII=",
       "width": 32,
       "height": 32,
       "uv_width": 32,

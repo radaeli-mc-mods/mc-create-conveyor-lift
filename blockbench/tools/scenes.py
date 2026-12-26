@@ -181,8 +181,9 @@ class Scene:
             hood = '_hood' if style == 'closed' and i == 1 else ''
             self.add(f'{root}middle{glass}{hood}{tail}', (x, y + i, z), bottom, hide=hide)
         head = (x, y + height - 1, z)
+        self.add(f'{LIFT}open/top_track{tail}', head, bottom, hide=hide)
         if style == 'open':
-            self.add(root + 'top_track' + tail, head, bottom, hide=hide).add(root + 'top_port' + tail, head, top, hide=hide)
+            self.add(root + 'top_port' + tail, head, top, hide=hide)
         else:
             hood = '_hood' if height == 2 else ''
             self.add(root + 'top' + hood + tail, head, top, hide=hide)
@@ -284,66 +285,66 @@ def build_scenes():
         s.belt((0, 0, 0), facing, 2, 'package').belt((0, height - 1, 0), out, 2, 'low_package')
         return s.trays(height, phase, facing=facing, cargo=('package', None, 'casing'), port=out)
 
-    topic('01   Os três estados', 'O aberto é o item padrão. O fechado é outro item, e a Wrench alterna cada segmento entre vidro e parede.')
-    show('Aberto', 'Duas pistas, sem caixa em volta. Bandejas a 90° na frente.', column('open'), 'open_front')
-    show('Fechado com vidro', 'A cabine cobre a frente e um duto cobre a volta.', column('closed'), 'glass_front')
-    show('Fechado', 'Mesma estrutura com chapa no lugar do vidro.', column('closed', windows=[False, False]), 'closed_front')
-    show('Aberto, por trás', 'A volta é sempre dobrada, paralela à pista.', column('open', facing='south'), 'open_back')
-    show('Fechado com vidro, por trás', 'O rasgo no duto mostra as bandejas voltando.', column('closed', facing='south'), 'glass_back')
-    show('Fechado, por trás', 'O duto continua saliente, então a pista de volta segue legível.', column('closed', windows=[False, False], facing='south'), 'closed_back')
+    topic('01   The three states', 'The open lift is the standard item. The enclosed one is a separate item, and the Wrench switches each segment between glass and wall.')
+    show('Open', 'A boarded column between two closed cabinets.', column('open'), 'open_front')
+    show('Enclosed, glass', 'The open lift with a shell around its column.', column('closed'), 'glass_front')
+    show('Enclosed, walls', 'The same shell with walls in place of the glass.', column('closed', windows=[False, False]), 'closed_front')
+    show('Open, from behind', 'Trays come back folded, parallel to the track.', column('open', facing='south'), 'open_back')
+    show('Enclosed, glass, from behind', 'The slot in the cover shows the trays coming back.', column('closed', facing='south'), 'glass_back')
+    show('Enclosed, walls, from behind', 'The slot stays when the glass goes.', column('closed', windows=[False, False], facing='south'), 'closed_back')
 
-    topic('02   Circuito das bandejas', 'Nenhuma bandeja nasce ou some: todas dão a volta. Subir e descer usam o mesmo caminho em sentidos opostos.')
+    topic('02   Tray circuit', 'No tray appears or vanishes: all of them go around. Up and down use the same path in opposite directions.')
     for k in range(4):
-        show(f'Quadro {k + 1} de 4', 'Um passo completo do circuito.' if k == 0 else '',
+        show(f'Frame {k + 1} of 4', 'One full step of the circuit.' if k == 0 else '',
              Scene(lib).lift(3, 'north', 'south').trays(3, k / 4), f'loop_{k}')
     travel, loop = 16, circuit.loop_length(2)
     s = Scene(lib).add(LIFT + 'open/top_track', (0, 1, 0), 'south')
     for k in range(4):
         s.tray(travel + k * circuit.TOP_FOLD / 3, 2, facing='south')
-    show('Virada do topo', 'A mesma bandeja em quatro instantes: fecha enquanto rola para trás.', s, 'turn_top')
+    show('Upper turn', 'The same tray at four moments: it folds while it rolls to the back. The head cabinet hides this in the game.', s, 'turn_top')
     s = Scene(lib).add(LIFT + 'open/middle', facing='south')
     for k in range(4):
         s.tray(loop - k * circuit.BOTTOM_FOLD / 3, 2, facing='south')
-    show('Virada da base', 'Sem a base na frente. Abre tarde, para não encostar na carga da bandeja da frente.', s, 'turn_bottom')
+    show('Lower turn', 'Without the base in front. It opens late, to clear the cargo of the tray ahead.', s, 'turn_bottom')
 
-    topic('03   Cortina e carga', 'A cortina usa o movimento e o som dos Funnels do Create, e descansa sobre a carga parada na boca.')
+    topic('03   Curtain and cargo', 'The curtain moves and sounds like the Funnels of Create, and rests on cargo that stands in the mouth.')
 
     def mouth(curtain, cargo=None, at_belt=None):
         s = Scene(lib).lift(2, 'north', 'south', shafts=('bottom',), curtains=(curtain, (0,) * 4)).belt((0, 0, 0), 'north', 2, at_belt)
         return s.cargo(cargo, 13, slide=1) if cargo else s
-    show('Em repouso', 'Quatro abas, como nos Funnels.', mouth((0,) * 4), 'curtain_rest')
-    show('Entrando', 'Empurrada para dentro.', mouth(FLAP_IN, at_belt='casing'), 'curtain_in')
-    show('Saindo', 'Empurrada para fora.', mouth(FLAP_OUT, at_belt='casing'), 'curtain_out')
-    show('Package na boca', 'A cortina fica apoiada nele até a bandeja passar.', mouth((-83,) * 4, 'package'), 'curtain_hold')
+    show('At rest', 'Four flaps, like on Funnels.', mouth((0,) * 4), 'curtain_rest')
+    show('Going in', 'Pushed inward.', mouth(FLAP_IN, at_belt='casing'), 'curtain_in')
+    show('Coming out', 'Pushed outward.', mouth(FLAP_OUT, at_belt='casing'), 'curtain_out')
+    show('Package in the mouth', 'The curtain rests on it until a tray passes.', mouth((-83,) * 4, 'package'), 'curtain_hold')
     s = Scene(lib).add(LIFT + 'open/middle').tray(-4.5, 3).cargo('package', 8.5, dz=circuit.CARGO_Z - 8)
-    show('Package na bandeja', 'A base da caixa encosta nos roletes.', s, 'tray_package')
+    show('Package on a tray', 'The box stands on the rubber mat.', s, 'tray_package')
     s = Scene(lib).add(LIFT + 'open/middle').tray(-4.5, 3).cargo('casing', 8.5, dz=circuit.CARGO_Z - 8)
-    show('Bloco na bandeja', 'Mesma altura dos itens em Belts e Depots.', s, 'tray_block')
+    show('Block on a tray', 'Same height as items on Belts and Depots.', s, 'tray_block')
 
-    topic('04   Casings', 'A geometria não muda: o casing só troca a textura, nos dois itens.')
+    topic('04   Casings', 'The geometry stays: a casing only swaps the texture, on both items.')
     for casing, label in (('andesite', 'Andesite'), ('brass', 'Brass')):
-        show(f'Aberto · {label}', '', column('open', casing), f'open_{casing}')
-        show(f'Fechado · {label}', 'Vidro embaixo, parede em cima.', column('closed', casing, [True, False]), f'closed_{casing}')
-        show(f'Fechado por trás · {label}', '', column('closed', casing, [True, False], 'south'), f'closed_{casing}_back')
+        show(f'Open · {label}', '', column('open', casing), f'open_{casing}')
+        show(f'Enclosed · {label}', 'Glass below, wall above.', column('closed', casing, [True, False]), f'closed_{casing}')
+        show(f'Enclosed, from behind · {label}', '', column('closed', casing, [True, False], 'south'), f'closed_{casing}_back')
 
-    topic('05   Encaixes', 'As pistas seguem a base. A boca do topo gira sozinha.')
-    for top, label in (('north', 'Topo a 0°'), ('east', 'Topo a 90°'), ('south', 'Topo a 180°')):
-        for style, title in (('open', 'aberto'), ('closed', 'fechado')):
+    topic('05   Docking', 'The tracks follow the base. The top mouth turns on its own.')
+    for top, label in (('north', 'Top at 0°'), ('east', 'Top at 90°'), ('south', 'Top at 180°')):
+        for style, title in (('open', 'open'), ('closed', 'enclosed')):
             s = Scene(lib).lift(3, 'north', top, style=style).belt((0, 0, 0), 'north', 2, 'package').belt((0, 2, 0), top, 2, 'package')
             show(f'{label}, {title}', '', s.trays(3, .25), f'dock_{style}_{top}')
-    for style, title in (('open', 'aberto'), ('closed', 'fechado')):
+    for style, title in (('open', 'open'), ('closed', 'enclosed')):
         s = Scene(lib).lift(2, 'north', 'south', style=style).belt((0, 0, 0), 'north', 2).belt((0, 1, 0), 'south', 2)
-        show(f'Dois blocos, {title}', 'Altura mínima.', s.trays(2, .25), f'dock_min_{style}')
+        show(f'Two blocks, {title}', 'Minimum height.', s.trays(2, .25), f'dock_min_{style}')
 
-    topic('06   Itens e peças', 'Ícones do inventário e as peças que se movem.')
-    show('Conveyor Lift', 'As pistas e a bandeja identificam o aberto.', model='item/conveyor_lift')
-    show('Enclosed Conveyor Lift', 'Cabine, vidro e tampa.', model='item/enclosed_conveyor_lift')
-    show('Bandeja', 'Roletes, braços e pinos que correm nas guias.', model='block/conveyor_lift/shelf')
+    topic('06   Items and parts', 'Inventory icons and the parts that move.')
+    show('Conveyor Lift', 'The board and the tray between the cabinets.', model='item/conveyor_lift')
+    show('Enclosed Conveyor Lift', 'The same lift behind glass.', model='item/enclosed_conveyor_lift')
+    show('Tray', 'Industrial iron plate with a rubber mat.', model='block/conveyor_lift/shelf')
 
     MANIFEST.parent.mkdir(parents=True, exist_ok=True)
     MANIFEST.write_text(json.dumps({
         'title': 'Create: Conveyor Lift',
-        'description': 'Revisão visual · Pistas abertas, bandejas em circuito e versão fechada',
+        'description': 'Visual review · Open and enclosed lift, trays, curtain and docking',
         'topics': [{**t, 'previews': [{k: v for k, v in p.items() if v} for p in t['previews']]} for t in topics],
     }, indent=2, ensure_ascii=False) + '\n', encoding='utf-8', newline='\n')
     print('scenes:', sum(len(t['previews']) for t in topics), 'previews in', len(topics), 'topics')

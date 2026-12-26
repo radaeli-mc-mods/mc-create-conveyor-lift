@@ -42,13 +42,13 @@ def boxes(name, up=0, facing='north'):
 
 
 def lift(style, height, top):
-    """Every static box of a lift whose bottom faces north."""
-    parts = boxes(style + '/bottom')
+    """Every static box of a lift whose bottom faces north. An enclosed one has a window right above its bottom."""
+    parts, up = boxes(style + '/bottom'), 16 * (height - 1)
     for i in range(1, height - 1):
-        parts += boxes(style + '/middle' + ('_hood' if style == 'closed' and i == 1 else ''), 16 * i)
-    up = 16 * (height - 1)
+        parts += boxes(style + '/middle' + ('' if style == 'open' or i > 1 else '_window_hood'), 16 * i)
+    parts += boxes('open/top_track', up)
     if style == 'open':
-        return parts + boxes('open/top_track', up) + boxes('open/top_port', up, top)
+        return parts + boxes('open/top_port', up, top)
     if height == 2:
         return parts + boxes('closed/top_hood', up, top) + boxes('closed/top_hood_walls', up)
     return parts + boxes('closed/top', up, top)
@@ -81,6 +81,14 @@ def check_format():
                     if not alpha[v0:v1, u0:u1].any():
                         errors.append(f"{path.name}: {e['name']}.{side} is fully transparent")
     print('format:', len(files), 'models')
+
+
+def check_grid():
+    """Both lifts are drawn in whole pixels."""
+    for path in (*(BLOCK / 'open').glob('*.json'), *(BLOCK / 'closed').glob('*.json')):
+        for e in json.loads(path.read_text(encoding='utf-8')).get('elements', ()):
+            if any(v != int(v) for v in e['from'] + e['to']):
+                errors.append(f"{path.name}: {e['name']} is off the pixel grid")
 
 
 def check_blockstates():
@@ -121,6 +129,44 @@ def check_coplanar(label, parts):
                 found += 1
                 errors.append(f'{label}: {p[4]} and {q[4]} share a {side} plane at {plane}')
     print(f'coplanar {label}: {found}')
+
+
+def check_holes(label, parts):
+    """Every side of a whole pixel model that open air can reach needs a face, or the player sees through it."""
+    lo = np.floor(np.min([a for _, a, _, _ in parts], 0)).astype(int) - 1
+    size = np.ceil(np.max([b for _, _, b, _ in parts], 0)).astype(int) + 1 - lo
+    solid, painted = np.zeros(size, bool), {side: np.zeros(size, bool) for side in PLANE}
+    for _, a, b, sides in parts:
+        a, b = np.round(a - lo).astype(int), np.round(b - lo).astype(int)
+        solid[tuple(slice(p, q) for p, q in zip(a, b))] = True
+        for side in sides:
+            axis, end = PLANE[side]
+            cut = [slice(p, q) for p, q in zip(a, b)]
+            cut[axis] = b[axis] - 1 if end else a[axis]
+            painted[side][tuple(cut)] = True
+    air = np.zeros(size, bool)
+    air[0, 0, 0] = True
+    while True:                       # flood from a corner outside the model
+        grown = air.copy()
+        for axis in range(3):
+            for step in (1, -1):
+                moved = np.roll(air, step, axis)
+                edge = [slice(None)] * 3
+                edge[axis] = 0 if step == 1 else -1
+                moved[tuple(edge)] = False
+                grown |= moved
+        grown &= ~solid
+        if (grown == air).all():
+            break
+        air = grown
+    found = 0
+    for side, (axis, end) in PLANE.items():
+        bare = solid & np.roll(air, -1 if end else 1, axis) & ~painted[side]
+        if bare.any():
+            found += int(bare.sum())
+            at = np.argwhere(bare) + lo
+            errors.append(f'{label}: {len(at)} px open to the {side}, from {at.min(0).tolist()} to {(at.max(0) + 1).tolist()}')
+    print(f'holes {label}: {found}')
 
 
 def cloud(a, b, step=.5):
@@ -212,6 +258,7 @@ def check_cargo(style, height, top):
 
 if __name__ == '__main__':
     check_format()
+    check_grid()
     check_blockstates()
     for name in ('shelf', 'flap', 'open/top_track', 'open/top_port'):
         check_coplanar(name, boxes(name))
@@ -221,6 +268,7 @@ if __name__ == '__main__':
                 if height == 4 and top != 'north':
                     continue
                 check_coplanar(f'{style} {height} {top}', lift(style, height, top))
+                check_holes(f'{style} {height} {top}', lift(style, height, top))
                 check_cargo(style, height, top)
         for height, top in ((2, 'north'), (3, 'north'), (3, 'east'), (3, 'south')):
             check_motion(style, height, top)

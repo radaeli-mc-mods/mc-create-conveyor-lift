@@ -1,7 +1,7 @@
 {
   "parent": "create_conveyor_lift:block/conveyor_lift/open/bottom",
   "textures": {
-    "0": "create_conveyor_lift:block/conveyor_lift/andesite",
+    "0": "create_conveyor_lift:block/conveyor_lift/open/andesite",
     "particle": "create:block/andesite_casing"
   }
 }

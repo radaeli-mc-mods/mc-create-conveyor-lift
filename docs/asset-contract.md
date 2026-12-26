@@ -9,7 +9,7 @@ Resource paths, blockstate properties and partial models shared by the models an
 | Block | Shape | Wrench on a middle |
 |---|---|---|
 | `create_conveyor_lift:conveyor_lift` | Open tracks. Default lift. | Nothing |
-| `create_conveyor_lift:enclosed_conveyor_lift` | Cabin in front, duct behind | Switches that segment between glass and wall |
+| `create_conveyor_lift:enclosed_conveyor_lift` | The same lift with a shell around its column | Switches that segment between glass and wall |
 
 Both share the block entity, the logic and the moving parts.
 
@@ -38,10 +38,21 @@ Under `assets/create_conveyor_lift/models/block/conveyor_lift/`. Each has an `_a
 | Enclosed, `bottom` | `closed/bottom` | `facing` |
 | Enclosed, `middle` | `closed/middle`, `closed/middle_window` | `facing` |
 | Enclosed, `middle`, `hood=true` | `closed/middle_hood`, `closed/middle_window_hood` | `facing` |
-| Enclosed, `top` | `closed/top` | `facing` |
-| Enclosed, `top`, `hood=true` | `closed/top_hood` and `closed/top_hood_walls` | `facing` and `track` |
+| Enclosed, `top` | `open/top_track` and `closed/top` | `track` and `facing` |
+| Enclosed, `top`, `hood=true` | `open/top_track`, `closed/top_hood` and `closed/top_hood_walls` | `track`, `facing` and `track` |
 
 Item models: `models/item/conveyor_lift` and `models/item/enclosed_conveyor_lift`.
+
+## Textures
+
+Under `assets/create_conveyor_lift/textures/block/conveyor_lift/`.
+
+| Texture | Used by |
+|---|---|
+| `open/default`, `open/andesite`, `open/brass` | Open lift, one sheet per casing |
+| `closed/default`, `closed/andesite`, `closed/brass` | Enclosed lift, one sheet per casing |
+| `shelf` | Trays and flaps of both lifts |
+| `open/item`, `closed/item` | Item models of the open and the enclosed lift |
 
 ## Partial models
 
