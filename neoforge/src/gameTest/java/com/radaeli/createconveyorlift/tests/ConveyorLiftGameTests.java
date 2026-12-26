@@ -194,15 +194,15 @@ public final class ConveyorLiftGameTests {
 
     private static void kineticsRotatedPorts(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        // Lift A: bottom NORTH, top EAST (90 deg), powered from BOTTOM (motor facing WEST inverts RPM -> +64 moves UP)
+        // Lift A: bottom NORTH, top EAST (90 deg), powered from BOTTOM (motor facing WEST inverts RPM -> -64 moves UP)
         BlockPos bottomA = helper.absolutePos(new BlockPos(4, 1, 4));
         ConveyorLiftItem.placeLift(ConveyorLiftRegistry.CONVEYOR_LIFT_BLOCK.get(), level, bottomA, 4, Direction.NORTH, Direction.EAST);
-        placeMotor(level, bottomA.east(), Direction.WEST, 64);
+        placeMotor(level, bottomA.east(), Direction.WEST, -64);
 
-        // Lift B: bottom NORTH, top SOUTH (180 deg), powered from TOP (motor WEST * -1 mod -> -64 moves UP)
+        // Lift B: bottom NORTH, top SOUTH (180 deg), powered from TOP (motor WEST * -1 mod -> +64 moves UP)
         BlockPos bottomB = helper.absolutePos(new BlockPos(8, 1, 4));
         ConveyorLiftItem.placeLift(ConveyorLiftRegistry.CONVEYOR_LIFT_BLOCK.get(), level, bottomB, 4, Direction.NORTH, Direction.SOUTH);
-        placeMotor(level, bottomB.above(3).east(), Direction.WEST, -64);
+        placeMotor(level, bottomB.above(3).east(), Direction.WEST, 64);
 
         helper.runAfterDelay(15, () -> {
             ConveyorLiftBlockEntity ctrlA = (ConveyorLiftBlockEntity) level.getBlockEntity(bottomA);
@@ -233,9 +233,9 @@ public final class ConveyorLiftGameTests {
         BlockPos bottomDepotPos = bottom.north();
         level.setBlockAndUpdate(bottomDepotPos, AllBlocks.DEPOT.getDefaultState());
 
-        // Power UP: motor facing WEST with +128 gives shaft -128 -> NORTH (-1) * -128 > 0 (UP)
+        // Power UP: motor facing WEST with -128 gives shaft +128, matching the incoming belt
         BlockPos motorPos = bottom.east();
-        placeMotor(level, motorPos, Direction.WEST, 128);
+        placeMotor(level, motorPos, Direction.WEST, -128);
 
         helper.runAfterDelay(10, () -> {
             DirectBeltInputBehaviour bottomInput = BlockEntityBehaviour.get(level, bottom, DirectBeltInputBehaviour.TYPE);
@@ -250,11 +250,11 @@ public final class ConveyorLiftGameTests {
             assertTrue(helper, topDepot != null && topDepot.getHeldItem().is(Items.DIAMOND) && topDepot.getHeldItem().getCount() == 3,
                     "Expected 3 diamonds on top Depot, got " + (topDepot == null ? "null" : topDepot.getHeldItem()));
 
-            // Clear top depot and reverse motor to -128 (moves DOWN)
+            // Clear top depot and reverse motor to +128 (moves DOWN)
             topDepot.setHeldItem(ItemStack.EMPTY);
             CreativeMotorBlockEntity motor = (CreativeMotorBlockEntity) level.getBlockEntity(motorPos);
             assertTrue(helper, motor != null, "Motor missing");
-            motor.generatedSpeed.setValue(-128);
+            motor.generatedSpeed.setValue(128);
             motor.updateGeneratedRotation();
         });
 
@@ -279,7 +279,7 @@ public final class ConveyorLiftGameTests {
         BlockPos bottom = helper.absolutePos(new BlockPos(6, 1, 6));
         BlockPos top = bottom.above(2);
         ConveyorLiftItem.placeLift(ConveyorLiftRegistry.CONVEYOR_LIFT_BLOCK.get(), level, bottom, 3, Direction.NORTH, Direction.EAST);
-        placeMotor(level, bottom.east(), Direction.WEST, 128);
+        placeMotor(level, bottom.east(), Direction.WEST, -128);
 
         // Input horizontal Belt at (6, 1, 3) -> (6, 1, 5) moving SOUTH into bottom mouth
         BlockPos inBeltStart = helper.absolutePos(new BlockPos(6, 1, 3));
@@ -300,7 +300,7 @@ public final class ConveyorLiftGameTests {
         BlockPos bpBottom = helper.absolutePos(new BlockPos(12, 1, 6));
         ConveyorLiftItem.placeLift(ConveyorLiftRegistry.CONVEYOR_LIFT_BLOCK.get(), level, bpBottom, 3, Direction.NORTH, Direction.NORTH);
         level.setBlockAndUpdate(bpBottom.above(2).north(), Blocks.STONE.defaultBlockState());
-        placeMotor(level, bpBottom.east(), Direction.WEST, 128);
+        placeMotor(level, bpBottom.east(), Direction.WEST, -128);
 
         helper.runAfterDelay(12, () -> {
             BeltBlockEntity inBeltBE = (BeltBlockEntity) level.getBlockEntity(inBeltStart);
@@ -345,7 +345,7 @@ public final class ConveyorLiftGameTests {
         BlockPos bottom = helper.absolutePos(new BlockPos(5, 1, 5));
         BlockPos top = bottom.above(2);
         ConveyorLiftItem.placeLift(ConveyorLiftRegistry.CONVEYOR_LIFT_BLOCK.get(), level, bottom, 3, Direction.NORTH, Direction.EAST);
-        placeMotor(level, bottom.east(), Direction.WEST, 128);
+        placeMotor(level, bottom.east(), Direction.WEST, -128);
 
         ItemStack pkg = PackageItem.containing(List.of(new ItemStack(Items.REDSTONE, 16)));
         PackageItem.addAddress(pkg, "Factory-A");
@@ -409,7 +409,7 @@ public final class ConveyorLiftGameTests {
         BlockPos bottom = helper.absolutePos(new BlockPos(5, 1, 5));
         BlockPos top = bottom.above(2);
         ConveyorLiftItem.placeLift(ConveyorLiftRegistry.CONVEYOR_LIFT_BLOCK.get(), level, bottom, 3, Direction.NORTH, Direction.EAST);
-        placeMotor(level, bottom.east(), Direction.WEST, 128);
+        placeMotor(level, bottom.east(), Direction.WEST, -128);
 
         BlockPos funnelPos = top.east();
         BlockPos chestPos = top.east(2);
@@ -526,7 +526,7 @@ public final class ConveyorLiftGameTests {
         int height = 5;
         BlockPos bottom = helper.absolutePos(new BlockPos(6, 1, 6));
         ConveyorLiftItem.placeLift(ConveyorLiftRegistry.CONVEYOR_LIFT_BLOCK.get(), level, bottom, height, Direction.NORTH, Direction.EAST);
-        placeMotor(level, bottom.east(), Direction.WEST, 96);
+        placeMotor(level, bottom.east(), Direction.WEST, -96);
         BlockPos barrier = bottom.above(height - 1).east();
         level.setBlockAndUpdate(barrier, Blocks.STONE.defaultBlockState());
 
@@ -579,7 +579,7 @@ public final class ConveyorLiftGameTests {
         int rpm = 128;
         BlockPos bottom = helper.absolutePos(new BlockPos(6, 1, 6));
         ConveyorLiftItem.placeLift(ConveyorLiftRegistry.CONVEYOR_LIFT_BLOCK.get(), level, bottom, height, Direction.NORTH, Direction.SOUTH);
-        placeMotor(level, bottom.east(), Direction.WEST, rpm);
+        placeMotor(level, bottom.east(), Direction.WEST, -rpm);
 
         int[] inserted = {0};
         helper.onEachTick(() -> {
@@ -622,7 +622,7 @@ public final class ConveyorLiftGameTests {
             feeds[i] = entry.north(4);
             placeHorizontalBelt(level, feeds[i], entry.north(), Direction.Axis.X);
             placeMotor(level, feeds[i].east(), Direction.WEST, -rpm);
-            placeMotor(level, bottoms[i].east(), Direction.WEST, rpm);
+            placeMotor(level, bottoms[i].east(), Direction.WEST, -rpm);
         }
 
         int[] sent = new int[gaps.length];

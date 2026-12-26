@@ -29,12 +29,14 @@ public final class ConveyorLiftMathTests {
     }
 
     private static void testDirectionAwareSpeed() {
-        // 0=SOUTH (+1), 1=WEST (+1), 2=NORTH (-1), 3=EAST (-1)
-        assertTrue(ConveyorLiftMath.directionAwareLiftSpeed(64.0f, 0) > 0.0f, "SOUTH +64 -> UP");
-        assertTrue(ConveyorLiftMath.directionAwareLiftSpeed(64.0f, 1) > 0.0f, "WEST +64 -> UP");
-        assertTrue(ConveyorLiftMath.directionAwareLiftSpeed(64.0f, 2) < 0.0f, "NORTH +64 -> DOWN");
-        assertTrue(ConveyorLiftMath.directionAwareLiftSpeed(64.0f, 3) < 0.0f, "EAST +64 -> DOWN");
-        assertTrue(ConveyorLiftMath.directionAwareLiftSpeed(-64.0f, 2) > 0.0f, "NORTH -64 -> UP");
+        // Shaft RPM of a horizontal belt feeding each outward-facing bottom port.
+        float[] incoming = {-64, -64, 64, 64}; // SOUTH, WEST, NORTH, EAST
+        for (int facing = 0; facing < incoming.length; facing++) {
+            assertNear(64f / 480f, ConveyorLiftMath.directionAwareLiftSpeed(incoming[facing], facing),
+                    1e-6f, "Incoming belt lifts at facing " + facing);
+            assertNear(-64f / 480f, ConveyorLiftMath.directionAwareLiftSpeed(-incoming[facing], facing),
+                    1e-6f, "Outgoing belt lowers at facing " + facing);
+        }
     }
 
     private static void testPortPropagationAll16Rotations() {

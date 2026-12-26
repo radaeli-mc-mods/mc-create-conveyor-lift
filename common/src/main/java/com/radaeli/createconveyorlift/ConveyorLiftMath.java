@@ -31,7 +31,8 @@ public final class ConveyorLiftMath {
      * Signed linear lift speed (> 0 moves items UP from bottom to top, < 0 moves DOWN from top to bottom).
      */
     public static float directionAwareLiftSpeed(float controllerRpm, int bottomFacing2dIndex) {
-        return beltLinearSpeed(controllerRpm) * shaftDirectionSign(bottomFacing2dIndex);
+        // The bottom port faces outward, so an incoming belt travels opposite its facing.
+        return -beltLinearSpeed(controllerRpm) * shaftDirectionSign(bottomFacing2dIndex);
     }
 
     /**
