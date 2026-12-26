@@ -24,7 +24,10 @@ PARTICLE = {
     'default': 'create:block/andesite_casing',      # andesite and wood already without a casing
     'andesite': 'create:block/andesite_casing',
     'brass': 'create:block/brass_casing',
+    'copper': 'create:block/copper_casing',
+    'industrial_iron': 'create:block/industrial_iron_block',
 }
+CASINGS = [c for c in open_lift.CASINGS if c != 'default']
 LIFTS = {'open': open_lift, 'closed': closed_lift}
 TRAY = {'shelf': (open_lift.SHELF, (8, 8, 10.5)), 'flap': (open_lift.FLAP, (8, 23, -.75))}      # shared by both lifts
 FACINGS = {'north': 0, 'east': 90, 'south': 180, 'west': 270}
@@ -47,27 +50,34 @@ def blockstates():
     def rules(*parts):
         out = []
         for name, facing, when in parts:
-            for casing in ('none', 'andesite', 'brass'):
+            for casing in ('none', *CASINGS):
                 for side, y in FACINGS.items():
                     model = {'model': MODEL + name + ('' if casing == 'none' else '_' + casing)}
-                    out.append({'when': {**when, facing: side, 'casing': casing}, 'apply': {**model, 'y': y} if y else model})
+                    on = {**when, facing: side, 'casing': casing}
+                    if 'facing' in when:          # angles between the top mouth and the tracks
+                        on['facing'] = '|'.join(f for f, turn in FACINGS.items() if (turn - y) % 360 in when['facing'])
+                    out.append({'when': on, 'apply': {**model, 'y': y} if y else model})
         return {'multipart': out}
 
+    # Where a segment ends: on the hood of the base, on a segment with another skin, or nowhere.
+    ends = (('', {'hood': 'false', 'joint': 'false'}), ('_hood', {'hood': 'true'}), ('_joint', {'hood': 'false', 'joint': 'true'}))
+    tracks = [('open/top_track' + end, 'track', {'part': 'top', **when}) for end, when in ends]
     write_json(ASSETS / 'blockstates/conveyor_lift.json', rules(
         ('open/bottom', 'facing', {'part': 'bottom'}),
-        ('open/middle', 'facing', {'part': 'middle'}),
-        ('open/top_track', 'track', {'part': 'top'}),
+        *[('open/middle' + end, 'facing', {'part': 'middle', **when}) for end, when in ends],
+        *tracks,
         ('open/top_port', 'facing', {'part': 'top'})))
     write_json(ASSETS / 'blockstates/enclosed_conveyor_lift.json', rules(
         ('closed/bottom', 'facing', {'part': 'bottom'}),
-        ('closed/middle_window', 'facing', {'part': 'middle', 'window': 'true', 'hood': 'false'}),
-        ('closed/middle', 'facing', {'part': 'middle', 'window': 'false', 'hood': 'false'}),
-        ('closed/middle_window_hood', 'facing', {'part': 'middle', 'window': 'true', 'hood': 'true'}),
-        ('closed/middle_hood', 'facing', {'part': 'middle', 'window': 'false', 'hood': 'true'}),
-        ('open/top_track', 'track', {'part': 'top'}),
+        *[('closed/middle' + glass + end, 'facing', {'part': 'middle', 'window': flag, **when})
+          for glass, flag in (('_window', 'true'), ('', 'false')) for end, when in ends],
+        *tracks,
         ('closed/top', 'facing', {'part': 'top', 'hood': 'false'}),
         ('closed/top_hood', 'facing', {'part': 'top', 'hood': 'true'}),
-        ('closed/top_hood_walls', 'track', {'part': 'top', 'hood': 'true'})))
+        ('closed/top_hood_walls', 'track', {'part': 'top', 'hood': 'true', 'facing': (0, 180)}),
+        ('closed/top_hood_flanks', 'track', {'part': 'top', 'hood': 'true', 'facing': (90, 270)})))
+    # The solid block around the upper part of a head. The lift draws it, so this one only has particles.
+    write_json(ASSETS / 'blockstates/lift_head.json', {'variants': {'': {'model': MODEL + 'lift_head'}}})
 
 
 def build():
@@ -100,7 +110,7 @@ def build():
             if name.endswith('/bottom'):
                 cull(model, ('foot', 'down'))
             write_json(model_dir / f'{name}.json', model)
-            for casing in ('andesite', 'brass'):
+            for casing in CASINGS:
                 write_json(model_dir / f'{name}_{casing}.json', {
                     'parent': MODEL + name, 'textures': {'0': f'{MODEL}{folder}/{casing}', 'particle': PARTICLE[casing]}})
             source = 'conveyor_lift_' + name.replace('/', '_')
@@ -115,16 +125,18 @@ def build():
         write_json(SOURCES / f'conveyor_lift_{name}.bbmodel',
                    bbmodel(f'conveyor_lift_{name}', tray, boxes, tray_img, origin=origin))
 
-    # Same axis and texture as Create's half shaft, cut to the depth of the bearing.
+    write_json(model_dir / 'lift_head.json', {'textures': {'particle': PARTICLE['default']}})
+
+    # Same axis and texture as Create's half shaft, cut to the depth of the recess around it.
     write_json(model_dir / 'shaft_stub.json', {
         'parent': 'block/block',
         'textures': {'0': 'create:block/axis', '1': 'create:block/axis_top', 'particle': 'create:block/axis'},
-        'elements': [{'name': 'stub', 'from': [6, 6, 14.5], 'to': [10, 10, 16], 'faces': {
-            'east': {'uv': [6, 0, 10, 1.5], 'rotation': 270, 'texture': '#0'},
+        'elements': [{'name': 'stub', 'from': [6, 6, 15], 'to': [10, 10, 16], 'faces': {
+            'east': {'uv': [6, 0, 10, 1], 'rotation': 270, 'texture': '#0'},
             'south': {'uv': [6, 6, 10, 10], 'texture': '#1'},
-            'west': {'uv': [6, 0, 10, 1.5], 'rotation': 90, 'texture': '#0'},
-            'up': {'uv': [6, 0, 10, 1.5], 'rotation': 180, 'texture': '#0'},
-            'down': {'uv': [6, 0, 10, 1.5], 'texture': '#0'}}}]})
+            'west': {'uv': [6, 0, 10, 1], 'rotation': 90, 'texture': '#0'},
+            'up': {'uv': [6, 0, 10, 1], 'rotation': 180, 'texture': '#0'},
+            'down': {'uv': [6, 0, 10, 1], 'texture': '#0'}}}]})
 
     for folder, lift in LIFTS.items():
         name, texture, boxes = ('' if folder == 'open' else 'enclosed_') + 'conveyor_lift', f'{folder}/item', lift.ITEM

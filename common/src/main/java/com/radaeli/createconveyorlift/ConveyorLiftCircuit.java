@@ -181,6 +181,12 @@ public final class ConveyorLiftCircuit {
         return portPosition(up, height) + (up ? past : -past);
     }
 
+    /** Cargo position of the tray closest to the middle of a segment between the ports. */
+    public static float trayAtSegment(float phase, int segment) {
+        float offset = wrapPhase(phase);
+        return segment + ConveyorLiftConfigValues.PORT_ENTRY_OFFSET + (offset < 0.5f ? offset : offset - 1.0f);
+    }
+
     /**
      * Factor on the speed of the chain that brings a tray to the entry right after the cargo.
      *

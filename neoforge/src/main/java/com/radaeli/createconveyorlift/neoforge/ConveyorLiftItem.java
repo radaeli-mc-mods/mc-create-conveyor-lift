@@ -67,7 +67,13 @@ public class ConveyorLiftItem extends BlockItem {
         BlockPos targetPos = clickedState.canBeReplaced() ? clickedPos : clickedPos.relative(clickedFace);
 
         if (!hasPendingStart(stack)) {
-            if (!level.getBlockState(targetPos).canBeReplaced()) {
+            if (!isColumnClear(level, targetPos, 1)) {
+                if (!level.isClientSide && player != null) {
+                    player.displayClientMessage(
+                            Component.translatable("create_conveyor_lift.placement.obstructed").withStyle(ChatFormatting.RED),
+                            true
+                    );
+                }
                 return InteractionResult.FAIL;
             }
             if (!level.isClientSide) {
@@ -160,8 +166,9 @@ public class ConveyorLiftItem extends BlockItem {
                 ? turned : resolvePortFacing(level, clickedPos, clickedFace, player);
     }
 
+    /** Whether a lift fits here, with the upper part of its head in the block above it. */
     public static boolean isColumnClear(Level level, BlockPos bottomPos, int height) {
-        for (int i = 0; i < height; i++) {
+        for (int i = 0; i <= height; i++) {
             if (!level.getBlockState(bottomPos.above(i)).canBeReplaced()) {
                 return false;
             }
@@ -174,6 +181,7 @@ public class ConveyorLiftItem extends BlockItem {
         for (int i = 0; i < height; i++) {
             level.setBlock(bottomPos.above(i), block.segmentState(i, height, bottomFacing, topFacing), Block.UPDATE_ALL);
         }
+        LiftHeadBlock.place(level, bottomPos.above(height));
         ConveyorLiftBlock.initLift(level, bottomPos, height);
     }
 

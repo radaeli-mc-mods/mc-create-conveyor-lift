@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "create_conveyor_lift:block/conveyor_lift/lift_head"
+    }
+  }
+}

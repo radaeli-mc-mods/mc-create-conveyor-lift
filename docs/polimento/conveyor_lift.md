@@ -32,7 +32,7 @@ As imagens são renders offline dos mesmos JSON e PNG que o jogo lê. As duas ca
 
 ![Opções](img/conveyor_lift_estudo.png)
 
-[Estúdio interativo](../../runs/visual-review/estudo.html), arquivo local. As opções saem de `blockbench/tools/open_lift_study.py`, que grava em `build/lift-study/` com os nomes de arquivo do contrato. A coluna Atual é o lift antes da troca.
+[Estúdio interativo](../../runs/visual-review/estudo.html), arquivo local. As opções saíam de `blockbench/tools/open_lift_study.py`, removido depois da escolha e guardado no histórico do Git, que gravava em `build/lift-study/` com os nomes de arquivo do contrato. A coluna Atual é o lift antes da troca.
 
 As quatro resolvem os pontos 3 e 4 do mesmo jeito: malha em unidades inteiras, nenhum sorteio de pixels, base com moldura de andesito e tábuas, mancal em volta do eixo. O que muda é onde ficam a madeira e o casing.
 
@@ -170,6 +170,55 @@ Conferido offline nas alturas 2, 3 e 4, com a boca do topo em direções diferen
 As cores por textura passaram de 20 a 23 para 24 a 28, todas das mesmas rampas. A geometria não mudou. As regras estão em [visual-spec.md](../visual-spec.md#shading).
 
 **Verificado em 26/12/2026.** `check_models.py` sem erro, 15 GameTests em cada loader e captura em cliente real nos três, ao lado do Andesite e do Brass Casing do Create. As imagens das seções anteriores mostram as texturas antes do shading.
+
+## Copper Casing e Industrial Iron · 26/12/2026
+
+![Cobre e ferro industrial nos dois lifts](img/conveyor_lift_casings_novos.png)
+
+[Ao lado dos blocos do Create](../../runs/visual-review/casings-novos-pecas.png) · [No jogo](../../runs/visual-review/jogo-casings-novos.jpg), arquivos locais. O clique direito com Copper Casing ou com Industrial Iron Block reveste o segmento, como já acontecia com andesite e brass. Clicar de novo com o mesmo bloco remove e devolve. Trocar devolve o anterior.
+
+| Casing | Moldura | Miolo |
+| --- | --- | --- |
+| Copper Casing | Cobre, com o friso claro no alto e à esquerda | Tábuas cinza escuras, como no bloco do Create |
+| Industrial Iron Block | Ferro escuro, com um rebite claro em cada canto | Chapas de ferro fundido |
+
+- O Create não tem um casing de ferro industrial. O material vem do Industrial Iron Block.
+- A geometria e o mapa de textura são os mesmos dos outros casings. As texturas anteriores não mudaram.
+- O som de aplicar segue o bloco usado. Antes era sempre o de madeira.
+- Correção: um segmento removido sem jogador, por drill, explosão ou comando, perdia o próprio casing. Agora ele volta com os outros.
+
+## Eixo recuado e coluna conectada · 26/12/2026
+
+![Coluna conectada nos dois lifts](img/conveyor_lift_conectado.png)
+
+[No jogo](../../runs/visual-review/jogo-conectado.jpg), arquivo local.
+
+| Ponto | Antes | Agora |
+| --- | --- | --- |
+| Buraco do eixo | Quadrado de 4 px, do tamanho do eixo e no mesmo plano da face. Girando, o eixo cortava a borda e piscava | Octógono preto de 8 px em um painel recuado 0,95 px, a medida da Gearbox do Create. O eixo fica saliente |
+| Trilhos e tábuas do aberto | Marca e vão a cada bloco | Correm sem emenda |
+| Carcaça, vidro e rasgo do fechado | Moldura em cima e embaixo de cada bloco | Só os montantes verticais. O rasgo traseiro é contínuo |
+| Encontro de casings, ou de vidro com parede | Igual aos outros | Uma régua de 2 px marca a troca |
+| Wrench em segmento com casing | Girava a boca ou alternava a janela | Tira e devolve o casing. O clique seguinte age no lift |
+
+O verificador de modelos também achou, com altura 2 e o topo virado, um plano dividido entre a aba do eixo e a boca de baixo. A aba foi estreitada antes de ir ao jogo.
+
+**Verificado em 26/12/2026.** `check_models.py` sem erro, 16 GameTests em cada loader e captura em cliente real nos três, com os cinco visuais de casing somados às duas rodadas do dia, alturas 2, 4 e 5 e o eixo ao lado da Gearbox e do Encased Chain Drive. Falta ver com shaders e à noite.
+
+## Topo sólido e trilho alinhado · 26/12/2026
+
+| Ponto | Causa | Correção |
+| --- | --- | --- |
+| "Parede" com o fundo aberto na porta de cima | Lift salvo antes de o trilho ter direção própria. O jogo preencheu norte, e o trilho do topo ficou girado em relação à coluna | O lift confere os segmentos ao carregar e alinha o trilho. A peça volta a ser a coluna, sem fundo aberto |
+| Lasca cinza junto da tábua | A bandeja atravessava a tábua desse trilho girado | Some com o alinhamento |
+| Barra atrás do eixo, vista só de baixo | A borda inferior da parede do cabeçote cruzava o vão recuado | A borda existe só fora do vão |
+| Clique direito inseria itens de qualquer lado | Qualquer ponto da base ou do topo aceitava o item | Só a cortina da boca insere ou retira. O resto coloca blocos |
+| Bloco colocado por dentro do cabeçote | O cabeçote terminava no meio do bloco de cima, que estava vazio para o jogo | O cabeçote ocupa o bloco de cima inteiro. Um bloco sem item, `lift_head`, repassa casing, Wrench e quebra ao lift |
+| Chute e Funnel não alimentavam o lift | Só a boca e a ponta da coluna aceitavam itens, e só no sentido da porta | Todo bloco do lift aceita e entrega itens por qualquer lado, como um Belt |
+
+O bloco acima do topo agora precisa estar livre para colocar um lift. Com o topo na grade de 16 px, Chutes, Funnels e outros blocos encaixam direto nele. A moldura ganhou um travessão na altura da verga da boca, que dá a volta no cabeçote.
+
+**Verificado em 26/12/2026.** `check_models.py` sem erro, 19 GameTests em cada loader, captura em cliente real nos três e o alinhamento conferido em uma cópia de um mundo antigo no NeoForge.
 
 ## 1 · Dar um material quente ao lift padrão · alta
 

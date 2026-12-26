@@ -2,6 +2,7 @@
   "itemGroup.create_conveyor_lift": "Create: Conveyor Lift",
   "block.create_conveyor_lift.conveyor_lift": "Conveyor Lift",
   "block.create_conveyor_lift.enclosed_conveyor_lift": "Enclosed Conveyor Lift",
+  "block.create_conveyor_lift.lift_head": "Conveyor Lift Head",
   "item.create_conveyor_lift.conveyor_lift": "Conveyor Lift",
   "item.create_conveyor_lift.enclosed_conveyor_lift": "Enclosed Conveyor Lift",
   "create_conveyor_lift.placement.first_set": "Start port set. Scroll to rotate, click above or below to place the end port.",

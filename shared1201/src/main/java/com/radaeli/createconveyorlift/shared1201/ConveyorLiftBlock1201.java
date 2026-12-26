@@ -10,7 +10,10 @@ import com.simibubi.create.content.kinetics.belt.transport.TransportedItemStack;
 import com.simibubi.create.content.schematics.requirement.ItemRequirement;
 import com.simibubi.create.foundation.block.IBE;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import net.createmod.catnip.math.VoxelShaper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -23,18 +26,22 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -62,13 +69,27 @@ public class ConveyorLiftBlock1201 extends KineticBlock
     private static final VoxelShaper MIDDLE_SHAPE = shaper(TRACKS, Block.box(4.0, 0.0, 2.0, 12.0, 16.0, 9.0));
     private static final VoxelShaper TOP_TRACK_SHAPE = shaper(TRACKS, Block.box(4.0, 0.0, 2.0, 12.0, 9.0, 9.0));
     private static final VoxelShaper TOP_PORT_SHAPE = shaper(
-            Block.box(0.0, 9.0, 0.0, 16.0, 25.0, 16.0),
-            Block.box(0.0, 4.0, 4.0, 1.0, 9.0, 12.0),
-            Block.box(15.0, 4.0, 4.0, 16.0, 9.0, 12.0)
+            Block.box(0.0, 9.0, 0.0, 16.0, 32.0, 16.0),
+            Block.box(0.0, 4.0, 2.0, 1.0, 9.0, 14.0),
+            Block.box(15.0, 4.0, 2.0, 16.0, 9.0, 14.0)
+    );
+    /** The base cabinet and its mouth, as far as they reach into the segment above. */
+    private static final VoxelShaper HOOD_SHAPE = shaper(
+            Block.box(0.0, 0.0, 0.0, 16.0, 7.0, 1.0),
+            Block.box(0.0, 0.0, 1.0, 1.0, 4.0, 15.0),
+            Block.box(15.0, 0.0, 1.0, 16.0, 4.0, 15.0),
+            Block.box(0.0, 0.0, 15.0, 16.0, 4.0, 16.0)
     );
     private static final VoxelShape[] TOP_SHAPES = topShapes();
+    /** Shapes of segments with a hood. The states share few enough shapes to keep them all. */
+    private static final Map<VoxelShape, Map<Direction, VoxelShape>> HOODED = new ConcurrentHashMap<>();
 
     private static final ThreadLocal<Boolean> DESTROYING = ThreadLocal.withInitial(() -> Boolean.FALSE);
+
+    /** Whether this segment stands right on the bottom one, whose cabinet and mouth reach up into it. */
+    public static final BooleanProperty HOOD = BooleanProperty.create("hood");
+    /** Whether the segment below has another skin. Segments with the same one join without a mark. */
+    public static final BooleanProperty JOINT = BooleanProperty.create("joint");
 
     public ConveyorLiftBlock1201(Properties properties) {
         super(properties);
@@ -76,12 +97,14 @@ public class ConveyorLiftBlock1201 extends KineticBlock
                 .setValue(LiftBlockProperties1201.PART, LiftBlockProperties1201.Part.BOTTOM)
                 .setValue(FACING, Direction.NORTH)
                 .setValue(TRACK, Direction.NORTH)
-                .setValue(LiftBlockProperties1201.CASING, LiftBlockProperties1201.Casing.NONE));
+                .setValue(LiftBlockProperties1201.CASING, LiftBlockProperties1201.Casing.NONE)
+                .setValue(HOOD, false)
+                .setValue(JOINT, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(LiftBlockProperties1201.PART, FACING, TRACK, LiftBlockProperties1201.CASING);
+        builder.add(LiftBlockProperties1201.PART, FACING, TRACK, LiftBlockProperties1201.CASING, HOOD, JOINT);
         super.createBlockStateDefinition(builder);
     }
 
@@ -92,7 +115,33 @@ public class ConveyorLiftBlock1201 extends KineticBlock
         return defaultBlockState()
                 .setValue(LiftBlockProperties1201.PART, part)
                 .setValue(TRACK, bottomFacing)
-                .setValue(FACING, part == LiftBlockProperties1201.Part.TOP ? topFacing : bottomFacing);
+                .setValue(FACING, part == LiftBlockProperties1201.Part.TOP ? topFacing : bottomFacing)
+                .setValue(HOOD, index == 1);
+    }
+
+    @Override
+    public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level,
+                                     BlockPos pos, BlockPos neighborPos) {
+        BlockState updated = super.updateShape(state, direction, neighborState, level, pos, neighborPos);
+        return direction == Direction.DOWN && updated.is(this) ? fitLowerEnd(updated, neighborState) : updated;
+    }
+
+    private BlockState fitLowerEnd(BlockState state, BlockState below) {
+        if (state.getValue(LiftBlockProperties1201.PART) == LiftBlockProperties1201.Part.BOTTOM || !below.is(this)) {
+            return state;
+        }
+        boolean hood = below.getValue(LiftBlockProperties1201.PART) == LiftBlockProperties1201.Part.BOTTOM;
+        return state.setValue(HOOD, hood).setValue(JOINT, !hood && !continues(state, below));
+    }
+
+    /** Whether the skin of a segment goes on from the one below. */
+    protected boolean continues(BlockState state, BlockState below) {
+        return state.getValue(LiftBlockProperties1201.CASING) == below.getValue(LiftBlockProperties1201.CASING);
+    }
+
+    /** Changes the look of one segment. The one above fits its own end through updateShape. */
+    protected void setSkin(Level level, BlockPos pos, BlockState state) {
+        level.setBlock(pos, fitLowerEnd(state, level.getBlockState(pos.below())), Block.UPDATE_ALL);
     }
 
     @Override
@@ -142,7 +191,17 @@ public class ConveyorLiftBlock1201 extends KineticBlock
     }
 
     @Override
-    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public final VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        VoxelShape shape = segmentShape(state);
+        if (!state.getValue(HOOD)) {
+            return shape;
+        }
+        return HOODED.computeIfAbsent(shape, key -> new ConcurrentHashMap<>())
+                .computeIfAbsent(state.getValue(TRACK), track -> Shapes.or(shape, HOOD_SHAPE.get(track)));
+    }
+
+    /** Shape of a segment without what reaches into it from below. */
+    protected VoxelShape segmentShape(BlockState state) {
         Direction facing = state.getValue(FACING);
         return switch (state.getValue(LiftBlockProperties1201.PART)) {
             case BOTTOM -> BOTTOM_SHAPE.get(facing);
@@ -171,8 +230,24 @@ public class ConveyorLiftBlock1201 extends KineticBlock
     public InteractionResult onWrenched(BlockState state, UseOnContext context) {
         Level level = context.getLevel();
         BlockPos pos = context.getClickedPos();
+        if (isOnBase(state, pos, context.getClickedFace(), context.getClickLocation())) {
+            return onWrenched(level.getBlockState(pos.below()), below(context));
+        }
         LiftBlockProperties1201.Part part = state.getValue(LiftBlockProperties1201.PART);
+        LiftBlockProperties1201.Casing casing = state.getValue(LiftBlockProperties1201.CASING);
 
+        // The casing comes off first. Only a bare segment turns or swaps its window.
+        if (casing.hasCasing()) {
+            if (!level.isClientSide) {
+                Player player = context.getPlayer();
+                setSkin(level, pos, state.setValue(LiftBlockProperties1201.CASING, LiftBlockProperties1201.Casing.NONE));
+                if (player == null || !player.isCreative()) {
+                    deliverOrDrop(level, pos, player, true, itemForCasing(casing));
+                }
+                IWrenchable.playRemoveSound(level, pos);
+            }
+            return InteractionResult.SUCCESS;
+        }
         if (part == LiftBlockProperties1201.Part.MIDDLE) {
             return onMiddleWrenched(state, level, pos);
         }
@@ -187,8 +262,8 @@ public class ConveyorLiftBlock1201 extends KineticBlock
         }
         KineticBlockEntity.switchToBlockState(level, pos, rotated);
 
-        if (part == LiftBlockProperties1201.Part.BOTTOM) {
-            turnTracks(level, pos, nextFacing);
+        if (part == LiftBlockProperties1201.Part.BOTTOM && level.getBlockEntity(pos) instanceof ConveyorLiftBlockEntity1201 lift) {
+            refit(level, pos, lift.getLiftHeight());
         }
         reattachMultiblockKinetics(level, pos);
         IWrenchable.playRotateSound(level, pos);
@@ -205,7 +280,7 @@ public class ConveyorLiftBlock1201 extends KineticBlock
         Level level = context.getLevel();
         BlockPos pos = context.getClickedPos();
         if (!level.isClientSide) {
-            destroyMultiblock(level, pos, context.getPlayer(), true);
+            destroyMultiblock(level, pos, state, context.getPlayer(), true);
             IWrenchable.playRemoveSound(level, pos);
         }
         return InteractionResult.SUCCESS;
@@ -214,6 +289,9 @@ public class ConveyorLiftBlock1201 extends KineticBlock
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player,
                                  InteractionHand hand, BlockHitResult hit) {
+        if (isOnBase(state, pos, hit.getDirection(), hit.getLocation())) {
+            return level.getBlockState(pos.below()).use(level, player, hand, hit.withPosition(pos.below()));
+        }
         ItemStack stack = player.getItemInHand(hand);
         if (AllItems.WRENCH.isIn(stack)) {
             return InteractionResult.PASS;
@@ -226,7 +304,7 @@ public class ConveyorLiftBlock1201 extends KineticBlock
                 LiftBlockProperties1201.Casing target = (current == requestedCasing)
                         ? LiftBlockProperties1201.Casing.NONE
                         : requestedCasing;
-                level.setBlock(pos, state.setValue(LiftBlockProperties1201.CASING, target), Block.UPDATE_ALL);
+                setSkin(level, pos, state.setValue(LiftBlockProperties1201.CASING, target));
                 if (!player.isCreative()) {
                     if (current != LiftBlockProperties1201.Casing.NONE) {
                         player.getInventory().placeItemBackInInventory(itemForCasing(current));
@@ -235,7 +313,8 @@ public class ConveyorLiftBlock1201 extends KineticBlock
                         stack.shrink(1);
                     }
                 }
-                level.playSound(null, pos, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 0.8f, 1.0f);
+                SoundType sound = Block.byItem(itemForCasing(requestedCasing).getItem()).defaultBlockState().getSoundType();
+                level.playSound(null, pos, sound.getPlaceSound(), SoundSource.BLOCKS, 0.8f, 1.0f);
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
@@ -245,7 +324,7 @@ public class ConveyorLiftBlock1201 extends KineticBlock
         }
 
         LiftBlockProperties1201.Part part = state.getValue(LiftBlockProperties1201.PART);
-        if (!part.isPort()) {
+        if (!isOnMouth(state, pos, hit)) {
             return InteractionResult.PASS;
         }
 
@@ -291,7 +370,7 @@ public class ConveyorLiftBlock1201 extends KineticBlock
     @Override
     public void playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
         if (!level.isClientSide && !DESTROYING.get()) {
-            destroyMultiblock(level, pos, player, false);
+            destroyMultiblock(level, pos, state, player, false);
         }
         super.playerWillDestroy(level, pos, state, player);
     }
@@ -299,7 +378,7 @@ public class ConveyorLiftBlock1201 extends KineticBlock
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
         if (state.getBlock() != newState.getBlock() && !level.isClientSide && !DESTROYING.get()) {
-            destroyMultiblock(level, pos, null, false);
+            destroyMultiblock(level, pos, state, null, false);
         }
         super.onRemove(state, level, pos, newState, isMoving);
     }
@@ -328,23 +407,61 @@ public class ConveyorLiftBlock1201 extends KineticBlock
         reattachMultiblockKinetics(level, bottomPos);
     }
 
-    private static void turnTracks(Level level, BlockPos bottomPos, Direction newFacing) {
-        BlockEntity be = level.getBlockEntity(bottomPos);
-        if (!(be instanceof ConveyorLiftBlockEntity1201 ctrl)) {
+    /**
+     * Makes every segment match the bottom one: the side of the tracks, the hood, the joints and the block that the
+     * head reaches into. Lifts of earlier versions lack some of these.
+     */
+    static void refit(Level level, BlockPos bottomPos, int height) {
+        BlockState bottom = level.getBlockState(bottomPos);
+        if (!(bottom.getBlock() instanceof ConveyorLiftBlock1201 lift)) {
             return;
         }
-        int height = ctrl.getLiftHeight();
-        for (int i = 1; i < height; i++) {
+        Direction track = bottom.getValue(FACING);
+        for (int i = 0; i < height; i++) {
             BlockPos segPos = bottomPos.above(i);
             BlockState segState = level.getBlockState(segPos);
-            if (!(segState.getBlock() instanceof ConveyorLiftBlock1201)) {
-                continue;
+            if (!segState.is(lift)) {
+                return;
             }
-            segState = segState.setValue(TRACK, newFacing);
+            BlockState fitted = segState.setValue(TRACK, track);
             if (segState.getValue(LiftBlockProperties1201.PART) == LiftBlockProperties1201.Part.MIDDLE) {
-                segState = segState.setValue(FACING, newFacing);
+                fitted = fitted.setValue(FACING, track);
             }
-            level.setBlock(segPos, segState, Block.UPDATE_ALL);
+            fitted = lift.fitLowerEnd(fitted, level.getBlockState(segPos.below()));
+            if (fitted != segState) {
+                level.setBlock(segPos, fitted, Block.UPDATE_ALL);
+            }
+        }
+        LiftHeadBlock1201.place(level, bottomPos.above(height));
+    }
+
+    /** Whether a point on a segment is on the base cabinet or the mouth of the bottom, which reach up into it. */
+    private static boolean isOnBase(BlockState state, BlockPos pos, Direction face, Vec3 point) {
+        return state.getValue(HOOD) && (point.y - pos.getY()) * 16.0 < (face == state.getValue(TRACK) ? 7.0 : 4.0);
+    }
+
+    /** The same click, on the block below. */
+    static UseOnContext below(UseOnContext context) {
+        return new UseOnContext(context.getLevel(), context.getPlayer(), context.getHand(), context.getItemInHand(),
+                new BlockHitResult(context.getClickLocation(), context.getClickedFace(), context.getClickedPos().below(), context.isInside()));
+    }
+
+    /** Whether a click is on the curtain of a port. Anywhere else on the lift, blocks are placed as usual. */
+    private static boolean isOnMouth(BlockState state, BlockPos pos, BlockHitResult hit) {
+        Direction facing = state.getValue(FACING);
+        if (!state.getValue(LiftBlockProperties1201.PART).isPort() || hit.getDirection() != facing) {
+            return false;
+        }
+        Vec3 point = hit.getLocation().subtract(Vec3.atBottomCenterOf(pos)).scale(16.0);
+        double across = Math.abs(facing.getAxis() == Direction.Axis.X ? point.z : point.x);
+        return across <= 6.0 && point.y >= 13.0 && point.y <= 23.0;
+    }
+
+    /** A lift does not stand without the upper part of its head. */
+    static void onHeadRemoved(Level level, BlockPos topPos) {
+        BlockState top = level.getBlockState(topPos);
+        if (!DESTROYING.get() && top.getBlock() instanceof ConveyorLiftBlock1201 lift) {
+            lift.destroyMultiblock(level, topPos, top, null, false);
         }
     }
 
@@ -373,7 +490,8 @@ public class ConveyorLiftBlock1201 extends KineticBlock
         }
     }
 
-    private void destroyMultiblock(Level level, BlockPos anyPos, Player player, boolean giveToPlayer) {
+    /** Removes every segment and returns the lift, its casings and its cargo. anyState: the segment at anyPos, which may be gone already. */
+    private void destroyMultiblock(Level level, BlockPos anyPos, BlockState anyState, Player player, boolean giveToPlayer) {
         if (DESTROYING.get()) {
             return;
         }
@@ -390,34 +508,32 @@ public class ConveyorLiftBlock1201 extends KineticBlock
                 ctrl.getInventory().ejectAll(level);
             }
 
-            int andesiteCasings = 0;
-            int brassCasings = 0;
+            Map<LiftBlockProperties1201.Casing, Integer> casings = new EnumMap<>(LiftBlockProperties1201.Casing.class);
             for (int i = 0; i < height; i++) {
                 BlockPos segPos = bottomPos.above(i);
-                BlockState segState = level.getBlockState(segPos);
+                BlockState segState = segPos.equals(anyPos) ? anyState : level.getBlockState(segPos);
                 if (segState.getBlock() instanceof ConveyorLiftBlock1201) {
                     LiftBlockProperties1201.Casing casing = segState.getValue(LiftBlockProperties1201.CASING);
-                    if (casing == LiftBlockProperties1201.Casing.ANDESITE) {
-                        andesiteCasings++;
-                    } else if (casing == LiftBlockProperties1201.Casing.BRASS) {
-                        brassCasings++;
+                    if (casing.hasCasing()) {
+                        casings.merge(casing, 1, Integer::sum);
                     }
-                    level.removeBlock(segPos, false);
+                    if (level.getBlockState(segPos).getBlock() instanceof ConveyorLiftBlock1201) {
+                        level.removeBlock(segPos, false);
+                    }
                 }
+            }
+
+            BlockPos headPos = bottomPos.above(height);
+            if (level.getBlockState(headPos).getBlock() instanceof LiftHeadBlock1201) {
+                level.removeBlock(headPos, false);
             }
 
             boolean dropResources = player == null || !player.isCreative();
             if (dropResources) {
                 ItemStack liftStack = new ItemStack(this);
                 deliverOrDrop(level, anyPos, player, giveToPlayer, liftStack);
-                if (andesiteCasings > 0) {
-                    deliverOrDrop(level, anyPos, player, giveToPlayer,
-                            new ItemStack(AllBlocks.ANDESITE_CASING.get(), andesiteCasings));
-                }
-                if (brassCasings > 0) {
-                    deliverOrDrop(level, anyPos, player, giveToPlayer,
-                            new ItemStack(AllBlocks.BRASS_CASING.get(), brassCasings));
-                }
+                casings.forEach((casing, count) ->
+                        deliverOrDrop(level, anyPos, player, giveToPlayer, itemForCasing(casing).copyWithCount(count)));
             }
         } finally {
             DESTROYING.set(false);
@@ -477,6 +593,12 @@ public class ConveyorLiftBlock1201 extends KineticBlock
         if (AllBlocks.BRASS_CASING.isIn(stack)) {
             return LiftBlockProperties1201.Casing.BRASS;
         }
+        if (AllBlocks.COPPER_CASING.isIn(stack)) {
+            return LiftBlockProperties1201.Casing.COPPER;
+        }
+        if (AllBlocks.INDUSTRIAL_IRON_BLOCK.isIn(stack)) {
+            return LiftBlockProperties1201.Casing.INDUSTRIAL_IRON;
+        }
         return null;
     }
 
@@ -484,6 +606,8 @@ public class ConveyorLiftBlock1201 extends KineticBlock
         return switch (casing) {
             case ANDESITE -> new ItemStack(AllBlocks.ANDESITE_CASING.get());
             case BRASS -> new ItemStack(AllBlocks.BRASS_CASING.get());
+            case COPPER -> new ItemStack(AllBlocks.COPPER_CASING.get());
+            case INDUSTRIAL_IRON -> new ItemStack(AllBlocks.INDUSTRIAL_IRON_BLOCK.get());
             case NONE -> ItemStack.EMPTY;
         };
     }

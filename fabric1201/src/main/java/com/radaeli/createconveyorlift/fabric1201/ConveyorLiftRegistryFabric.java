@@ -5,6 +5,7 @@ import com.radaeli.createconveyorlift.shared1201.ConveyorLiftBlock1201;
 import com.radaeli.createconveyorlift.shared1201.ConveyorLiftBlockEntity1201;
 import com.radaeli.createconveyorlift.shared1201.ConveyorLiftItem1201;
 import com.radaeli.createconveyorlift.shared1201.EnclosedConveyorLiftBlock1201;
+import com.radaeli.createconveyorlift.shared1201.LiftHeadBlock1201;
 import com.radaeli.createconveyorlift.shared1201.LiftPlatform1201;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
@@ -23,10 +24,12 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 
 public final class ConveyorLiftRegistryFabric {
     public static ConveyorLiftBlock1201 CONVEYOR_LIFT_BLOCK;
     public static EnclosedConveyorLiftBlock1201 ENCLOSED_CONVEYOR_LIFT_BLOCK;
+    public static LiftHeadBlock1201 LIFT_HEAD_BLOCK;
     public static ConveyorLiftItem1201 CONVEYOR_LIFT_ITEM;
     public static ConveyorLiftItem1201 ENCLOSED_CONVEYOR_LIFT_ITEM;
     public static BlockEntityType<ConveyorLiftBlockEntity1201> CONVEYOR_LIFT_BE;
@@ -43,6 +46,15 @@ public final class ConveyorLiftRegistryFabric {
                 .noOcclusion();
     }
 
+    /** It cannot be pushed off its lift and leaves no item of its own. */
+    private static BlockBehaviour.Properties headProperties() {
+        return liftProperties().noLootTable()
+                .pushReaction(PushReaction.BLOCK)
+                // Packages leave the mouth right below it and would be crushed otherwise.
+                .isSuffocating((state, level, pos) -> false)
+                .isViewBlocking((state, level, pos) -> false);
+    }
+
     public static void register() {
         ResourceLocation liftId = new ResourceLocation(CreateConveyorLiftCommon.MOD_ID, "conveyor_lift");
         ResourceLocation enclosedLiftId = new ResourceLocation(CreateConveyorLiftCommon.MOD_ID, "enclosed_conveyor_lift");
@@ -57,6 +69,12 @@ public final class ConveyorLiftRegistryFabric {
                 BuiltInRegistries.BLOCK,
                 enclosedLiftId,
                 new EnclosedConveyorLiftBlock1201(liftProperties())
+        );
+
+        LIFT_HEAD_BLOCK = Registry.register(
+                BuiltInRegistries.BLOCK,
+                new ResourceLocation(CreateConveyorLiftCommon.MOD_ID, "lift_head"),
+                new LiftHeadBlock1201(headProperties())
         );
 
         CONVEYOR_LIFT_ITEM = Registry.register(
@@ -95,8 +113,13 @@ public final class ConveyorLiftRegistryFabric {
         );
 
         ItemStorage.SIDED.registerForBlockEntity(
-                (be, side) -> be.isExternalSideValid(side) ? new ConveyorLiftItemStorageFabric(be, side) : null,
+                (be, side) -> new ConveyorLiftItemStorageFabric(be, side),
                 CONVEYOR_LIFT_BE
+        );
+        ItemStorage.SIDED.registerForBlocks(
+                (level, pos, state, be, side) ->
+                        level.getBlockEntity(pos.below()) instanceof ConveyorLiftBlockEntity1201 lift ? new ConveyorLiftItemStorageFabric(lift, side) : null,
+                LIFT_HEAD_BLOCK
         );
 
         LiftPlatform1201.setBridge(new LiftPlatform1201.Bridge() {
@@ -108,6 +131,11 @@ public final class ConveyorLiftRegistryFabric {
             @Override
             public EnclosedConveyorLiftBlock1201 enclosedBlock() {
                 return ENCLOSED_CONVEYOR_LIFT_BLOCK;
+            }
+
+            @Override
+            public LiftHeadBlock1201 headBlock() {
+                return LIFT_HEAD_BLOCK;
             }
 
             @Override

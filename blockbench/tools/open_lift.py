@@ -12,22 +12,30 @@ def _ramp(text):
     return [tuple(int(c[i:i + 2], 16) for i in (0, 2, 4)) for c in text.split()]
 
 
-# Ramps of the shared visual guide, dark to light. Both frame ramps have nine steps with the same role in each.
+# Ramps of the shared visual guide, dark to light. The frame ramps have nine steps with the same role in each.
 RAMPS = {
     'andesite': _ramp('404543 505351 60635f 686c68 707570 828784 8f9691 9aa49d a8b3ab'),
     'iron': _ramp('353438 3f3e42 444444 494848 4f4f4f 595858 676161 757171 8d8b8b'),
     'brass': _ramp('592424 724731 9e6947 9e6947 bf8e55 cea05a e4b763 f7cb6c ffeb8c'),
+    'copper': _ramp('904931 9a5038 a75a40 b26247 b26247 c26b4c c87456 d67b5b e3826c'),
+    'cast': _ramp('2b2b2e 353438 3f3e42 444444 4f4f4f 595858 676161 676161 757171'),           # frame of Industrial Iron
+    'rivet': _ramp('4f4f4f 989797'),
+    'slate': _ramp('444140 4b4948 555453 5e5b5a 67625f 726c69'),                                # boards of Copper Casing
+    'pit': _ramp('030303 121213 1c1b1c'),                                                     # the dark around a shaft
     'wood': _ramp('553a1f 5a4424 614b2e 70522e 7a5a34 82613a 886539'),
     'dark_wood': _ramp('301e0e 3a2411 442b15 4f3118 53381a 5a3e1e'),
     'rubber': _ramp('181714 23201d 2c2924 312d27 39342c 423a2b 514a3d 646055'),     # tones of Create's Belt
     'metal': _ramp('2b2b2b 353535 3b3b3c 464647 4a4a4b 525255'),
 }
 # frame: base and head trim. panel: base and head infill. skin/skin_frame: the part a casing covers.
+# A skin of 'iron' is the bare channel. 'sheet' is the same iron laid over it as a plate.
 KEYS = ('frame', 'panel', 'skin_frame', 'skin')
 CASINGS = {
     'default': dict(zip(KEYS, ('andesite', 'wood', 'andesite', 'iron'))),
     'andesite': dict(zip(KEYS, ('andesite', 'wood', 'andesite', 'wood'))),
     'brass': dict(zip(KEYS, ('brass', 'dark_wood', 'brass', 'dark_wood'))),
+    'copper': dict(zip(KEYS, ('copper', 'slate', 'copper', 'slate'))),
+    'industrial_iron': dict(zip(KEYS, ('cast', 'sheet', 'cast', 'sheet'))),
 }
 
 
@@ -55,7 +63,8 @@ def bevel(t, mat, x0, y0, x1, y1, sides='nesw'):
             elif near[0] == 1:
                 corner = sum(d[s] == 1 for s in sides) > 1
                 far = run - (x0 if near[2] in 'ns' else y0) > ((x1 - x0) if near[2] in 'ns' else (y1 - y0)) * 2 // 3
-                t.put(x, y, mat, 5 if corner else (7 if far else 8) + min(0, wear(run)) if lit else 5 + min(0, wear(run, 2)))
+                step = 5 if corner else (7 if far else 8) + min(0, wear(run)) if lit else 5 + min(0, wear(run, 2))
+                t.put(x, y, *(('rivet', 1) if corner and mat == 'cast' else (mat, step)))
 
 
 def lanes(span):
@@ -72,7 +81,7 @@ def lanes(span):
 
 def boards(t, mat, x0, y0, x1, y1, across=False, rim='nesw'):
     """Boards set into a frame: a shadow along the frame, light in the middle and one lit edge per board."""
-    if mat == 'iron':
+    if mat in ('iron', 'sheet'):
         return sheet_iron(t, x0, y0, x1, y1, rim)
     top = len(t.ramps[mat]) - 1
     low, mid = (1, 4) if top > 5 else (1, 3)
@@ -110,7 +119,7 @@ GLOW = ((4, 2), (3, 0), (5, 3), (4, 1), (2, -1), (4, 3), (3, 1), (5, 2), (3, -1)
 def sheet_iron(t, x0, y0, x1, y1, rim='nesw'):
     """Cast plate: a shadow along the frame, a lit edge inside it, then ragged bands of light."""
     for y in range(y0, y1):
-        wide, bright = GLOW[(y - y0) % len(GLOW)]
+        wide, bright = GLOW[(y - y0) % (len(GLOW) if 'n' in rim else 8)]      # a run that goes on repeats every block
         for x in range(x0, x1):
             d = {'n': y - y0, 'w': x - x0, 's': y1 - 1 - y, 'e': x1 - 1 - x}
             near, off = min([d[s] for s in rim] or [9]), abs(x - (x0 + x1 - 1) / 2)
@@ -118,7 +127,7 @@ def sheet_iron(t, x0, y0, x1, y1, rim='nesw'):
             if near == 0:
                 step = 1 if d['n'] == 0 or d['w'] == 0 else 2
             elif near == 1 and rim:
-                step = 6 if d['n'] == 1 and side > 1 else 5 if d['w'] == 1 else 3
+                step = 6 if d['n'] == 1 and 'n' in rim and side > 1 else 5 if d['w'] == 1 else 3
             else:
                 step = 4 + (off <= wide) + (off <= bright)
             t.put(x, y, 'iron', step)
@@ -179,16 +188,36 @@ def low_rail(t, m):
         t.put(x, t.h - 1, m['frame'], 0 if x in (0, t.w - 1) else 1 if x % 5 else 2)
 
 
-def bearing(t, mat, cx, cy):
-    """Square boss with the shadow it throws. The shaft fills the four pixel hole, which is cut out."""
-    for y in range(cy - 3, cy + 3):
-        for x in range(cx - 3, cx + 3):
-            u, v = x - cx + 3, y - cy + 3
-            if min(u, v, 5 - u, 5 - v) == 0:
-                corner = (u in (0, 5)) + (v in (0, 5)) > 1
-                t.put(x, y, mat, 5 if corner else 8 + min(0, wear(x + y)) if v == 0 or u == 0 else 3 + max(0, wear(x + y)))
-            elif 0 <= x < t.w and 0 <= y < t.h:
-                t.px[y, x] = 0
+RING = ('  3322  ', ' 33..22 ', '33....22', '3......2', '3......2', '32....33', ' 22..33 ', '  2233  ')
+
+
+def p_socket(t, m):
+    """Recessed panel the shaft comes out of: boards around an eight pixel hole with an iron rim, like a gearbox."""
+    boards(t, m['panel'], 0, 0, t.w, t.h, rim='nw')
+    x0, y0 = t.w // 2 - 4, 1                      # the shaft turns five pixels below the upper edge
+    for v, row in enumerate(RING):
+        for u, c in enumerate(row):
+            if c == '.':
+                t.put(x0 + u, y0 + v, 'pit', 0 if 1 < u < 6 and 1 < v < 6 else 1 + (u + v > 9))
+            elif c != ' ':
+                t.put(x0 + u, y0 + v, 'metal', int(c) + max(0, wear(u + v)))
+
+
+def p_reveal(t, m):
+    """Edge of the frame around the recessed panel, in its shadow."""
+    t.fill(m['frame'], lambda x, y: 1)
+
+
+def p_reveal_lit(t, m):
+    t.fill(m['frame'], lambda x, y: 6 + min(0, wear(x)))
+
+
+def opening(t, m, y0, y1, edge=1):
+    """Cuts the opening of the recessed panel and lights the frame on both sides of it."""
+    for y in range(y0, y1):
+        t.put(edge - 1, y, m['frame'], 7 + min(0, wear(y)))
+        t.put(t.w - edge, y, m['frame'], 3 + max(0, wear(y, 2)))
+    t.px[y0:y1, edge:t.w - edge] = 0
 
 
 def rail(t, mat, y, x0, x1):
@@ -200,8 +229,8 @@ def rail(t, mat, y, x0, x1):
 
 
 def tall(t, m):
-    """Cabinet wall of the base: the casing panel up to the sill, a rail, then boards laid across."""
-    f, sill = m['frame'], t.h - 11
+    """Cabinet wall of the base: a panel up to the mouth sill, a rail, then boards laid across."""
+    f, sill = m['frame'], t.h - 13
     bevel(t, f, 0, 0, t.w, t.h, 'new')
     boards(t, m['panel'], 2, 2, t.w - 2, sill, across=True)
     boards(t, m['panel'], 2, sill + 2, t.w - 2, t.h - 1)
@@ -215,40 +244,46 @@ def p_tall(t, m):
 
 def p_tall_side(t, m):
     tall(t, m)
-    bearing(t, m['frame'], t.w // 2, t.h - 6)
+    opening(t, m, t.h - 11, t.h - 1)
+
+
+ATTIC = 6             # rows from the top of a head down to the rail that carries the lintel of the mouth around it
+
+
+def attic(t, m, x0=2):
+    """Panel between the roof and the lintel, the same on all four sides of a head."""
+    boards(t, m['panel'], x0, 2, t.w - x0, ATTIC, across=True)
+    rail(t, m['frame'], ATTIC, 1, t.w - 1)
+
+
+def p_brow(t, m):
+    """Front of the head above the mouth. The lintel covers its last two rows."""
+    bevel(t, m['frame'], 0, 0, t.w, t.h, 'new')
+    boards(t, m['panel'], 2, 2, t.w - 2, ATTIC, across=True)
 
 
 def p_head_wall(t, m):
     """Cabinet wall of the head, framed all around."""
     bevel(t, m['frame'], 0, 0, t.w, t.h)
-    boards(t, m['panel'], 2, 2, t.w - 2, t.h - 2)
+    attic(t, m)
+    boards(t, m['panel'], 2, ATTIC + 2, t.w - 2, t.h - 2)
 
 
 def p_head_side(t, m):
-    """Head wall whose lower edge holds the top of the bearing, 16 px below its upper edge."""
-    p_head_wall(t, m)
-    bearing(t, m['frame'], t.w // 2, 16)
+    """Side of the head, down to the lug that holds the lower half of the shaft."""
+    f = m['frame']
+    bevel(t, f, 0, 0, t.w, t.h)
+    attic(t, m)
+    boards(t, m['panel'], 2, ATTIC + 2, t.w - 2, 16)
+    rail(t, f, 16, 1, t.w - 1)
+    opening(t, m, 18, t.h, 2)
 
 
-def p_head_side_in(t, m):
-    p_inner(t, m)
-    t.px[14:, t.w // 2 - 2:t.w // 2 + 2] = 0
-
-
-def p_boss_low(t, m):
-    """Rest of that bearing, below the wall."""
-    plate(t, m['frame'])
-    bearing(t, m['frame'], t.w // 2, 1)
-
-
-def p_boss_low_in(t, m):
-    t.fill('metal', lambda x, y: 1)
-    t.px[:3, 2:6] = 0
-
-
-def p_side_in(t, m):
-    p_inner(t, m)
-    t.px[t.h - 8:t.h - 4, t.w // 2 - 2:t.w // 2 + 2] = 0
+def p_lug(t, m):
+    """The part that hangs below the head: only the frame of the opening."""
+    opening(t, m, 0, t.h - 1)
+    for x in range(t.w):
+        t.put(x, t.h - 1, m['frame'], 2 if x in (0, t.w - 1) else 4 + max(0, wear(x)))
 
 
 def p_inner(t, m):
@@ -264,48 +299,46 @@ def p_under(t, m):
     t.fill('iron', lambda x, y: 1 if min(x, y, t.w - 1 - x, t.h - 1 - y) == 0 else 3 + BANDS[y % len(BANDS)])
 
 
-def p_board(t, m):
-    """Backboard, read behind the trays, in the shadow of the rails."""
-    if m['skin'] == 'iron':                       # no casing: bare boards between the rails
-        return boards(t, 'wood', 0, 0, t.w, t.h, rim='ews')
+def p_board(t, m, joint=False):
+    """Backboard, read behind the trays. It runs on from block to block."""
     f = m['skin_frame']
-    boards(t, m['skin'], 2, 2, t.w - 2, t.h - 2, across=True)
-    for y in range(t.h):
-        for x, step in ((0, 2), (1, 7 + min(0, wear(y))), (t.w - 2, 5 + min(0, wear(y, 2))), (t.w - 1, 1)):
-            t.put(x, y, f, step)
-    rail(t, f, 0, 1, t.w - 1)
-    rail(t, f, t.h - 2, 1, t.w - 1)
+    if m['skin'] == 'iron':                       # no casing: bare boards between the rails
+        boards(t, 'wood', 0, 0, t.w, t.h, rim='ew')
+    else:
+        boards(t, m['skin'], 2, 0, t.w - 2, t.h, rim='ew')
+        for y in range(t.h):
+            for x, step in ((0, 2), (1, 7 + min(0, wear(y))), (t.w - 2, 5 + min(0, wear(y, 2))), (t.w - 1, 1)):
+                t.put(x, y, f, step)
+    if joint:
+        rail(t, f, t.h - 2, 0, t.w)
 
 
-def p_rail(t, m):
-    """Channel the trays run in, in industrial iron. A casing covers its outer plate."""
+def p_board_joint(t, m):
+    p_board(t, m, True)
+
+
+def p_rail(t, m, joint=False):
+    """Channel the trays run in, in industrial iron. A casing covers its outer plate. Neither shows where a block ends."""
     f = m['skin_frame']
     if t.w > 3 and m['skin'] != 'iron':
-        boards(t, m['skin'], 1, 1, t.w - 1, t.h - 1)
+        boards(t, m['skin'], 1, 0, t.w - 1, t.h, rim='')
         for y in range(t.h):
             t.put(0, y, f, 7 + wear(y))
             t.put(t.w - 1, y, f, 1 + (wear(y, 2) > 0))
-        for x in range(1, t.w - 1):
-            t.put(x, 0, f, 7 + min(0, wear(x)))
-            t.put(x, t.h - 1, f, 2)
-        return
-    if t.w > 3:
-        # A rolled section: bright lip, a hollow that rounds into shadow, and a seam at every block.
+    elif t.w > 3:
+        # A rolled section: bright lip and a hollow that rounds into shadow.
         curve = (7, 6, *[5, 4, 4, 3, 3, 3][:t.w - 4], 2, 1)
-        for y in range(t.h):
-            for x in range(t.w):
-                step = curve[x] + (BANDS[y % len(BANDS)] if 0 < x < t.w - 2 else 0)
-                if y == 0:
-                    step = curve[x] + 1
-                elif y == t.h - 1:
-                    step = 1
-                elif y == t.h - 2:
-                    step -= 1
-                t.put(x, y, 'iron', step)
+        t.fill('iron', lambda x, y: curve[x] + (BANDS[y % len(BANDS)] if 0 < x < t.w - 2 else 0))
     elif t.w == 1:
         t.fill('iron', lambda x, y: 6 + min(0, wear(y)))
     else:
         t.fill('iron', lambda x, y: 7 + min(0, wear(y)) if x == 0 else 3 + BANDS[y % len(BANDS)])
+    if joint and t.w > 3:
+        rail(t, f, t.h - 2, 0, t.w)
+
+
+def p_rail_joint(t, m):
+    p_rail(t, m, True)
 
 
 def p_bed(t, m):
@@ -407,10 +440,10 @@ STYLE = Style(RAMPS, CASINGS, {k[2:]: v for k, v in list(globals().items()) if k
 
 
 # ------------------------------------------------------------------------------------- geometry
-def channel(y0, y1, drop='up down'):
+def channel(y0, y1, drop='up down', joint=False):
     """The track of each side: a U channel. Pins climb along its front lip and return along the back one."""
     return [
-        *pair('plate', (1, y0, 9), (2, y1, 15), 'rail', drop=drop, east='bed'),
+        *pair('plate', (1, y0, 9), (2, y1, 15), 'rail', drop=drop, east='bed', west='rail_joint' if joint else 'rail'),
         *pair('guide_front', (2, y0, 9), (3, y1, 10), 'rail', drop='west'),
         *pair('guide_back', (2, y0, 14), (3, y1, 15), 'rail', drop='west'),
     ]
@@ -424,12 +457,28 @@ def mouth():
     ]
 
 
+def bearing(y0, edge=2):
+    """
+    Shaft side of a cabinet: a panel set back inside its frame, so that the shaft stands out of it.
+    Create sets its gearboxes back by .95 px. The panel then never shares a plane with the channel behind it.
+    """
+    z0, z1 = edge, 16 - edge
+    return [
+        *pair('socket', (.95, y0, z0), (1, 13, z1), None, west='socket'),
+        *pair('reveal_top', (0, 13, z0), (.95, 13.05, z1), None, down='reveal'),
+        *pair('reveal_low', (0, y0 - .05, z0), (.95, y0, z1), None, up='reveal_lit'),
+        *pair('reveal_n', (0, y0, z0 - .05), (.95, 13, z0), None, south='reveal'),
+        *pair('reveal_s', (0, y0, z1), (.95, 13, z1 + .05), None, north='reveal'),
+    ]
+
+
 def cabinet_base():
     """Closed on every side up to 20 px, above the highest point of the lower turn (18.5 px)."""
     return [
         box('foot', (0, 0, 0), (16, 2, 16), 'frame', up='pit', down='under'),
         box('front', (0, 2, 0), (16, 13, 1), 'frame', drop='down', north='panel', south='inner'),
-        *pair('side', (0, 2, 1), (1, 20, 15), None, west='tall_side', east='side_in', up='frame', north='frame'),
+        *pair('side', (0, 2, 1), (1, 20, 15), None, west='tall_side', east='inner', up='frame', north='frame'),
+        *bearing(3),
         box('rear', (0, 2, 15), (16, 20, 16), 'frame', drop='down', north='inner', south='tall'),
         *pair('lid', (1, 19, 1), (3, 20, 9), 'frame', drop='west', down='shade'),
         *mouth(),
@@ -437,15 +486,26 @@ def cabinet_base():
 
 
 def cabinet_head():
-    """Closed from 9 px, below the start of the upper turn, to a roof clear of the folding tray."""
+    """Closed from 9 px, below the start of the upper turn, to the top of the block above. A lug on each side hangs to 4 px."""
     return [
         box('sill', (0, 9, 0), (16, 13, 1), 'frame', down='shade', south='shade'),
-        *pair('side', (0, 9, 1), (1, 24, 15), None, west='head_side', east='head_side_in', down='shade', north='frame'),
-        box('rear', (0, 9, 15), (16, 24, 16), 'frame', drop='up', south='head_wall', north='inner', down='shade'),
-        *pair('bearing', (0, 4, 4), (1, 9, 12), 'frame', drop='up', west='boss_low', east='boss_low_in', down='shade'),
+        *pair('side', (0, 9, 1), (1, 31, 15), None, west='head_side', east='inner', north='frame'),
+        # The lower edge of the sides beyond the lugs. Between them it would cross the opening of the shaft.
+        *pair('hem_n', (0, 9, 1), (1, 9.05, 2), None, down='shade'),
+        *pair('hem_s', (0, 9, 14), (1, 9.05, 15), None, down='shade'),
+        *pair('lug', (0, 4, 2), (1, 9, 14), 'frame', drop='up', west='lug', east='inner', down='shade'),
+        *bearing(5, 3),
+        box('rear', (0, 9, 15), (16, 31, 16), 'frame', drop='up', south='head_wall', north='inner', down='shade'),
         *mouth(),
-        *pair('cheek', (0, 23, 0), (1, 24, 1), 'frame', drop='up down north'),
-        box('roof', (0, 24, 0), (16, 25, 16), 'frame', drop='north', up='roof', down='shade'),
+        *head_cap(),
+    ]
+
+
+def head_cap():
+    """Front above the mouth, and the roof. Both lifts end level with the next block, so that Chutes and Funnels sit on them."""
+    return [
+        box('brow', (0, 23, 0), (16, 31, 1), 'frame', drop='up', north='brow', south='inner', down='shade'),
+        box('roof', (0, 31, 0), (16, 32, 16), 'frame', up='roof', down='shade'),
     ]
 
 
@@ -461,13 +521,26 @@ def rubber_tray():
     ]
 
 
-def board(y0, y1):
-    return box('board', (2, y0, 11), (14, y1, 12), 'frame', drop='east west', north='board', south='board')
+def board(y0, y1, joint=False):
+    kind = 'board_joint' if joint else 'board'
+    return box('board', (2, y0, 11), (14, y1, 12), 'frame', drop='east west' if y0 else 'east west down', north=kind, south=kind)
 
 
-def track_end():
+def middle(end=''):
+    """
+    end: 'hood' right above the base, where the board clears the tray that turns below, and 'joint' above a
+    segment with another casing, which gets a rail. All others run on without a mark.
+    """
+    return [*channel(0, 16, joint=end == 'joint'), board(3 if end == 'hood' else 0, 16, end == 'joint')]
+
+
+def track_end(end=''):
     """Channel of the head, closed one pixel above the turn of the pins."""
-    return [*channel(0, 17), *pair('cap', (1, 17, 9), (3, 18, 15), 'frame')]
+    return [
+        *channel(0, 17, joint=end == 'joint'), *pair('cap', (1, 17, 9), (3, 18, 15), 'frame'),
+        board(3 if end == 'hood' else 0, 13, end == 'joint'),
+        *pair('floor', (1, 9, 1), (3, 10, 9), 'frame', drop='west', up='shade'),
+    ]
 
 
 def item():
@@ -494,8 +567,12 @@ def item():
 
 COLUMN = {
     'open/bottom': [*cabinet_base(), *channel(13, 16, 'up')],
-    'open/middle': [*channel(0, 16), board(3, 16)],
-    'open/top_track': [*track_end(), board(3, 13), *pair('floor', (1, 9, 1), (3, 10, 9), 'frame', drop='west', up='shade')],
+    'open/middle': middle(),
+    'open/middle_hood': middle('hood'),
+    'open/middle_joint': middle('joint'),
+    'open/top_track': track_end(),
+    'open/top_track_hood': track_end('hood'),
+    'open/top_track_joint': track_end('joint'),
     'open/top_port': cabinet_head(),
 }
 SHELF = rubber_tray()

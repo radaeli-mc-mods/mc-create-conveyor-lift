@@ -13,6 +13,8 @@ Resource paths, blockstate properties and partial models shared by the models an
 
 Both share the block entity, the logic and the moving parts.
 
+`create_conveyor_lift:lift_head` is the upper half of a head, a full block above the top segment. It has no item and draws nothing: the lift draws the whole head, and the model `lift_head` only holds the particle texture. Clicks, the Wrench, casings, breaking and items all go on to the lift.
+
 ## Properties
 
 | Property | Values | Block | Meaning |
@@ -20,15 +22,16 @@ Both share the block entity, the logic and the moving parts.
 | `part` | `bottom`, `middle`, `top` | both | Segment |
 | `facing` | horizontal | both | Mouth of a port. Middles follow the bottom |
 | `track` | horizontal | both | Side the trays travel on: the `facing` of the bottom, on every segment |
-| `casing` | `none`, `andesite`, `brass` | both | Texture set |
+| `casing` | `none`, `andesite`, `brass`, `copper`, `industrial_iron` | both | Texture set |
 | `window` | `true`, `false` | enclosed | Glass (default) or wall. Only changes `middle` |
-| `hood` | `true`, `false` | enclosed | `true` on the segment right above the bottom, whose front has to clear the hood of the bottom mouth |
+| `hood` | `true`, `false` | both | `true` on the segment right above the bottom. Its board clears the tray that turns below, and its shell clears the mouth |
+| `joint` | `true`, `false` | both | `true` if the segment below has another casing or, in the enclosed lift, another window. Always `false` on a segment with `hood` and on the head of an enclosed lift |
 
 `north` is the model default. `east`, `south` and `west` rotate by `y` 90, 180 and 270.
 
 ## Block models
 
-Under `assets/create_conveyor_lift/models/block/conveyor_lift/`. Each has an `_andesite` and a `_brass` variant.
+Under `assets/create_conveyor_lift/models/block/conveyor_lift/`. Each has an `_andesite`, a `_brass`, a `_copper` and an `_industrial_iron` variant.
 
 | State | Model | Rotated by |
 |---|---|---|
@@ -37,9 +40,10 @@ Under `assets/create_conveyor_lift/models/block/conveyor_lift/`. Each has an `_a
 | Open, `top` | `open/top_track` and `open/top_port` | `track` and `facing` |
 | Enclosed, `bottom` | `closed/bottom` | `facing` |
 | Enclosed, `middle` | `closed/middle`, `closed/middle_window` | `facing` |
-| Enclosed, `middle`, `hood=true` | `closed/middle_hood`, `closed/middle_window_hood` | `facing` |
 | Enclosed, `top` | `open/top_track` and `closed/top` | `track` and `facing` |
-| Enclosed, `top`, `hood=true` | `open/top_track`, `closed/top_hood` and `closed/top_hood_walls` | `track`, `facing` and `track` |
+| Enclosed, `top`, `hood=true` | `open/top_track_hood`, `closed/top_hood` and `closed/top_hood_walls`, or `closed/top_hood_flanks` if the top mouth is turned sideways | `track`, `facing` and `track` |
+
+`open/middle`, `open/top_track`, `closed/middle` and `closed/middle_window` also have a `_hood` and a `_joint` model, for segments with that property.
 
 Item models: `models/item/conveyor_lift` and `models/item/enclosed_conveyor_lift`.
 
@@ -49,8 +53,8 @@ Under `assets/create_conveyor_lift/textures/block/conveyor_lift/`.
 
 | Texture | Used by |
 |---|---|
-| `open/default`, `open/andesite`, `open/brass` | Open lift, one sheet per casing |
-| `closed/default`, `closed/andesite`, `closed/brass` | Enclosed lift, one sheet per casing |
+| `open/default`, `open/andesite`, `open/brass`, `open/copper`, `open/industrial_iron` | Open lift, one sheet per casing |
+| `closed/default`, `closed/andesite`, `closed/brass`, `closed/copper`, `closed/industrial_iron` | Enclosed lift, one sheet per casing |
 | `shelf` | Trays and flaps of both lifts |
 | `open/item`, `closed/item` | Item models of the open and the enclosed lift |
 

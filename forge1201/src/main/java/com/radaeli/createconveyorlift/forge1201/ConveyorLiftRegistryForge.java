@@ -5,6 +5,7 @@ import com.radaeli.createconveyorlift.shared1201.ConveyorLiftBlock1201;
 import com.radaeli.createconveyorlift.shared1201.ConveyorLiftBlockEntity1201;
 import com.radaeli.createconveyorlift.shared1201.ConveyorLiftItem1201;
 import com.radaeli.createconveyorlift.shared1201.EnclosedConveyorLiftBlock1201;
+import com.radaeli.createconveyorlift.shared1201.LiftHeadBlock1201;
 import com.radaeli.createconveyorlift.shared1201.LiftPlatform1201;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -20,6 +21,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
@@ -46,6 +48,11 @@ public final class ConveyorLiftRegistryForge {
             () -> new EnclosedConveyorLiftBlock1201(liftProperties())
     );
 
+    public static final RegistryObject<LiftHeadForgeBlock> LIFT_HEAD_BLOCK = BLOCKS.register(
+            "lift_head",
+            () -> new LiftHeadForgeBlock(headProperties())
+    );
+
     public static final RegistryObject<ConveyorLiftItem1201> CONVEYOR_LIFT_ITEM = ITEMS.register(
             "conveyor_lift",
             () -> new ConveyorLiftItem1201(CONVEYOR_LIFT_BLOCK.get(), new Item.Properties())
@@ -65,6 +72,11 @@ public final class ConveyorLiftRegistryForge {
                             ENCLOSED_CONVEYOR_LIFT_BLOCK.get()
                     ).build(null)
             );
+
+    public static final RegistryObject<BlockEntityType<LiftHeadForgeBlockEntity>> LIFT_HEAD_BE = BLOCK_ENTITIES.register(
+            "lift_head",
+            () -> BlockEntityType.Builder.of(LiftHeadForgeBlockEntity::new, LIFT_HEAD_BLOCK.get()).build(null)
+    );
 
     public static final RegistryObject<CreativeModeTab> CREATIVE_TAB = CREATIVE_TABS.register(
             "main",
@@ -89,6 +101,15 @@ public final class ConveyorLiftRegistryForge {
                 .noOcclusion();
     }
 
+    /** It cannot be pushed off its lift and leaves no item of its own. */
+    private static BlockBehaviour.Properties headProperties() {
+        return liftProperties().noLootTable()
+                .pushReaction(PushReaction.BLOCK)
+                // Packages leave the mouth right below it and would be crushed otherwise.
+                .isSuffocating((state, level, pos) -> false)
+                .isViewBlocking((state, level, pos) -> false);
+    }
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
@@ -103,6 +124,11 @@ public final class ConveyorLiftRegistryForge {
             @Override
             public EnclosedConveyorLiftBlock1201 enclosedBlock() {
                 return ENCLOSED_CONVEYOR_LIFT_BLOCK.get();
+            }
+
+            @Override
+            public LiftHeadBlock1201 headBlock() {
+                return LIFT_HEAD_BLOCK.get();
             }
 
             @Override

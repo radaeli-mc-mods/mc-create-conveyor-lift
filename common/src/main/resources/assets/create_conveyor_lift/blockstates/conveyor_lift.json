@@ -131,7 +131,95 @@
     },
     {
       "when": {
+        "part": "bottom",
+        "facing": "north",
+        "casing": "copper"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/bottom_copper"
+      }
+    },
+    {
+      "when": {
+        "part": "bottom",
+        "facing": "east",
+        "casing": "copper"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/bottom_copper",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "bottom",
+        "facing": "south",
+        "casing": "copper"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/bottom_copper",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "bottom",
+        "facing": "west",
+        "casing": "copper"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/bottom_copper",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "bottom",
+        "facing": "north",
+        "casing": "industrial_iron"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/bottom_industrial_iron"
+      }
+    },
+    {
+      "when": {
+        "part": "bottom",
+        "facing": "east",
+        "casing": "industrial_iron"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/bottom_industrial_iron",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "bottom",
+        "facing": "south",
+        "casing": "industrial_iron"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/bottom_industrial_iron",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "bottom",
+        "facing": "west",
+        "casing": "industrial_iron"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/bottom_industrial_iron",
+        "y": 270
+      }
+    },
+    {
+      "when": {
         "part": "middle",
+        "hood": "false",
+        "joint": "false",
         "facing": "north",
         "casing": "none"
       },
@@ -142,6 +230,8 @@
     {
       "when": {
         "part": "middle",
+        "hood": "false",
+        "joint": "false",
         "facing": "east",
         "casing": "none"
       },
@@ -153,6 +243,8 @@
     {
       "when": {
         "part": "middle",
+        "hood": "false",
+        "joint": "false",
         "facing": "south",
         "casing": "none"
       },
@@ -164,6 +256,8 @@
     {
       "when": {
         "part": "middle",
+        "hood": "false",
+        "joint": "false",
         "facing": "west",
         "casing": "none"
       },
@@ -175,6 +269,8 @@
     {
       "when": {
         "part": "middle",
+        "hood": "false",
+        "joint": "false",
         "facing": "north",
         "casing": "andesite"
       },
@@ -185,6 +281,8 @@
     {
       "when": {
         "part": "middle",
+        "hood": "false",
+        "joint": "false",
         "facing": "east",
         "casing": "andesite"
       },
@@ -196,6 +294,8 @@
     {
       "when": {
         "part": "middle",
+        "hood": "false",
+        "joint": "false",
         "facing": "south",
         "casing": "andesite"
       },
@@ -207,6 +307,8 @@
     {
       "when": {
         "part": "middle",
+        "hood": "false",
+        "joint": "false",
         "facing": "west",
         "casing": "andesite"
       },
@@ -218,6 +320,8 @@
     {
       "when": {
         "part": "middle",
+        "hood": "false",
+        "joint": "false",
         "facing": "north",
         "casing": "brass"
       },
@@ -228,6 +332,8 @@
     {
       "when": {
         "part": "middle",
+        "hood": "false",
+        "joint": "false",
         "facing": "east",
         "casing": "brass"
       },
@@ -239,6 +345,8 @@
     {
       "when": {
         "part": "middle",
+        "hood": "false",
+        "joint": "false",
         "facing": "south",
         "casing": "brass"
       },
@@ -250,6 +358,8 @@
     {
       "when": {
         "part": "middle",
+        "hood": "false",
+        "joint": "false",
         "facing": "west",
         "casing": "brass"
       },
@@ -260,7 +370,601 @@
     },
     {
       "when": {
+        "part": "middle",
+        "hood": "false",
+        "joint": "false",
+        "facing": "north",
+        "casing": "copper"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/middle_copper"
+      }
+    },
+    {
+      "when": {
+        "part": "middle",
+        "hood": "false",
+        "joint": "false",
+        "facing": "east",
+        "casing": "copper"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/middle_copper",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "middle",
+        "hood": "false",
+        "joint": "false",
+        "facing": "south",
+        "casing": "copper"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/middle_copper",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "middle",
+        "hood": "false",
+        "joint": "false",
+        "facing": "west",
+        "casing": "copper"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/middle_copper",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "middle",
+        "hood": "false",
+        "joint": "false",
+        "facing": "north",
+        "casing": "industrial_iron"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/middle_industrial_iron"
+      }
+    },
+    {
+      "when": {
+        "part": "middle",
+        "hood": "false",
+        "joint": "false",
+        "facing": "east",
+        "casing": "industrial_iron"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/middle_industrial_iron",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "middle",
+        "hood": "false",
+        "joint": "false",
+        "facing": "south",
+        "casing": "industrial_iron"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/middle_industrial_iron",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "middle",
+        "hood": "false",
+        "joint": "false",
+        "facing": "west",
+        "casing": "industrial_iron"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/middle_industrial_iron",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "middle",
+        "hood": "true",
+        "facing": "north",
+        "casing": "none"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/middle_hood"
+      }
+    },
+    {
+      "when": {
+        "part": "middle",
+        "hood": "true",
+        "facing": "east",
+        "casing": "none"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/middle_hood",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "middle",
+        "hood": "true",
+        "facing": "south",
+        "casing": "none"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/middle_hood",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "middle",
+        "hood": "true",
+        "facing": "west",
+        "casing": "none"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/middle_hood",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "middle",
+        "hood": "true",
+        "facing": "north",
+        "casing": "andesite"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/middle_hood_andesite"
+      }
+    },
+    {
+      "when": {
+        "part": "middle",
+        "hood": "true",
+        "facing": "east",
+        "casing": "andesite"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/middle_hood_andesite",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "middle",
+        "hood": "true",
+        "facing": "south",
+        "casing": "andesite"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/middle_hood_andesite",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "middle",
+        "hood": "true",
+        "facing": "west",
+        "casing": "andesite"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/middle_hood_andesite",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "middle",
+        "hood": "true",
+        "facing": "north",
+        "casing": "brass"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/middle_hood_brass"
+      }
+    },
+    {
+      "when": {
+        "part": "middle",
+        "hood": "true",
+        "facing": "east",
+        "casing": "brass"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/middle_hood_brass",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "middle",
+        "hood": "true",
+        "facing": "south",
+        "casing": "brass"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/middle_hood_brass",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "middle",
+        "hood": "true",
+        "facing": "west",
+        "casing": "brass"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/middle_hood_brass",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "middle",
+        "hood": "true",
+        "facing": "north",
+        "casing": "copper"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/middle_hood_copper"
+      }
+    },
+    {
+      "when": {
+        "part": "middle",
+        "hood": "true",
+        "facing": "east",
+        "casing": "copper"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/middle_hood_copper",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "middle",
+        "hood": "true",
+        "facing": "south",
+        "casing": "copper"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/middle_hood_copper",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "middle",
+        "hood": "true",
+        "facing": "west",
+        "casing": "copper"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/middle_hood_copper",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "middle",
+        "hood": "true",
+        "facing": "north",
+        "casing": "industrial_iron"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/middle_hood_industrial_iron"
+      }
+    },
+    {
+      "when": {
+        "part": "middle",
+        "hood": "true",
+        "facing": "east",
+        "casing": "industrial_iron"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/middle_hood_industrial_iron",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "middle",
+        "hood": "true",
+        "facing": "south",
+        "casing": "industrial_iron"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/middle_hood_industrial_iron",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "middle",
+        "hood": "true",
+        "facing": "west",
+        "casing": "industrial_iron"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/middle_hood_industrial_iron",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "middle",
+        "hood": "false",
+        "joint": "true",
+        "facing": "north",
+        "casing": "none"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/middle_joint"
+      }
+    },
+    {
+      "when": {
+        "part": "middle",
+        "hood": "false",
+        "joint": "true",
+        "facing": "east",
+        "casing": "none"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/middle_joint",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "middle",
+        "hood": "false",
+        "joint": "true",
+        "facing": "south",
+        "casing": "none"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/middle_joint",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "middle",
+        "hood": "false",
+        "joint": "true",
+        "facing": "west",
+        "casing": "none"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/middle_joint",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "middle",
+        "hood": "false",
+        "joint": "true",
+        "facing": "north",
+        "casing": "andesite"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/middle_joint_andesite"
+      }
+    },
+    {
+      "when": {
+        "part": "middle",
+        "hood": "false",
+        "joint": "true",
+        "facing": "east",
+        "casing": "andesite"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/middle_joint_andesite",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "middle",
+        "hood": "false",
+        "joint": "true",
+        "facing": "south",
+        "casing": "andesite"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/middle_joint_andesite",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "middle",
+        "hood": "false",
+        "joint": "true",
+        "facing": "west",
+        "casing": "andesite"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/middle_joint_andesite",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "middle",
+        "hood": "false",
+        "joint": "true",
+        "facing": "north",
+        "casing": "brass"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/middle_joint_brass"
+      }
+    },
+    {
+      "when": {
+        "part": "middle",
+        "hood": "false",
+        "joint": "true",
+        "facing": "east",
+        "casing": "brass"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/middle_joint_brass",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "middle",
+        "hood": "false",
+        "joint": "true",
+        "facing": "south",
+        "casing": "brass"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/middle_joint_brass",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "middle",
+        "hood": "false",
+        "joint": "true",
+        "facing": "west",
+        "casing": "brass"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/middle_joint_brass",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "middle",
+        "hood": "false",
+        "joint": "true",
+        "facing": "north",
+        "casing": "copper"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/middle_joint_copper"
+      }
+    },
+    {
+      "when": {
+        "part": "middle",
+        "hood": "false",
+        "joint": "true",
+        "facing": "east",
+        "casing": "copper"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/middle_joint_copper",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "middle",
+        "hood": "false",
+        "joint": "true",
+        "facing": "south",
+        "casing": "copper"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/middle_joint_copper",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "middle",
+        "hood": "false",
+        "joint": "true",
+        "facing": "west",
+        "casing": "copper"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/middle_joint_copper",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "middle",
+        "hood": "false",
+        "joint": "true",
+        "facing": "north",
+        "casing": "industrial_iron"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/middle_joint_industrial_iron"
+      }
+    },
+    {
+      "when": {
+        "part": "middle",
+        "hood": "false",
+        "joint": "true",
+        "facing": "east",
+        "casing": "industrial_iron"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/middle_joint_industrial_iron",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "middle",
+        "hood": "false",
+        "joint": "true",
+        "facing": "south",
+        "casing": "industrial_iron"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/middle_joint_industrial_iron",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "middle",
+        "hood": "false",
+        "joint": "true",
+        "facing": "west",
+        "casing": "industrial_iron"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/middle_joint_industrial_iron",
+        "y": 270
+      }
+    },
+    {
+      "when": {
         "part": "top",
+        "hood": "false",
+        "joint": "false",
         "track": "north",
         "casing": "none"
       },
@@ -271,6 +975,8 @@
     {
       "when": {
         "part": "top",
+        "hood": "false",
+        "joint": "false",
         "track": "east",
         "casing": "none"
       },
@@ -282,6 +988,8 @@
     {
       "when": {
         "part": "top",
+        "hood": "false",
+        "joint": "false",
         "track": "south",
         "casing": "none"
       },
@@ -293,6 +1001,8 @@
     {
       "when": {
         "part": "top",
+        "hood": "false",
+        "joint": "false",
         "track": "west",
         "casing": "none"
       },
@@ -304,6 +1014,8 @@
     {
       "when": {
         "part": "top",
+        "hood": "false",
+        "joint": "false",
         "track": "north",
         "casing": "andesite"
       },
@@ -314,6 +1026,8 @@
     {
       "when": {
         "part": "top",
+        "hood": "false",
+        "joint": "false",
         "track": "east",
         "casing": "andesite"
       },
@@ -325,6 +1039,8 @@
     {
       "when": {
         "part": "top",
+        "hood": "false",
+        "joint": "false",
         "track": "south",
         "casing": "andesite"
       },
@@ -336,6 +1052,8 @@
     {
       "when": {
         "part": "top",
+        "hood": "false",
+        "joint": "false",
         "track": "west",
         "casing": "andesite"
       },
@@ -347,6 +1065,8 @@
     {
       "when": {
         "part": "top",
+        "hood": "false",
+        "joint": "false",
         "track": "north",
         "casing": "brass"
       },
@@ -357,6 +1077,8 @@
     {
       "when": {
         "part": "top",
+        "hood": "false",
+        "joint": "false",
         "track": "east",
         "casing": "brass"
       },
@@ -368,6 +1090,8 @@
     {
       "when": {
         "part": "top",
+        "hood": "false",
+        "joint": "false",
         "track": "south",
         "casing": "brass"
       },
@@ -379,11 +1103,605 @@
     {
       "when": {
         "part": "top",
+        "hood": "false",
+        "joint": "false",
         "track": "west",
         "casing": "brass"
       },
       "apply": {
         "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_brass",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "hood": "false",
+        "joint": "false",
+        "track": "north",
+        "casing": "copper"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_copper"
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "hood": "false",
+        "joint": "false",
+        "track": "east",
+        "casing": "copper"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_copper",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "hood": "false",
+        "joint": "false",
+        "track": "south",
+        "casing": "copper"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_copper",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "hood": "false",
+        "joint": "false",
+        "track": "west",
+        "casing": "copper"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_copper",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "hood": "false",
+        "joint": "false",
+        "track": "north",
+        "casing": "industrial_iron"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_industrial_iron"
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "hood": "false",
+        "joint": "false",
+        "track": "east",
+        "casing": "industrial_iron"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_industrial_iron",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "hood": "false",
+        "joint": "false",
+        "track": "south",
+        "casing": "industrial_iron"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_industrial_iron",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "hood": "false",
+        "joint": "false",
+        "track": "west",
+        "casing": "industrial_iron"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_industrial_iron",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "hood": "true",
+        "track": "north",
+        "casing": "none"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_hood"
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "hood": "true",
+        "track": "east",
+        "casing": "none"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_hood",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "hood": "true",
+        "track": "south",
+        "casing": "none"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_hood",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "hood": "true",
+        "track": "west",
+        "casing": "none"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_hood",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "hood": "true",
+        "track": "north",
+        "casing": "andesite"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_hood_andesite"
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "hood": "true",
+        "track": "east",
+        "casing": "andesite"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_hood_andesite",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "hood": "true",
+        "track": "south",
+        "casing": "andesite"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_hood_andesite",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "hood": "true",
+        "track": "west",
+        "casing": "andesite"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_hood_andesite",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "hood": "true",
+        "track": "north",
+        "casing": "brass"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_hood_brass"
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "hood": "true",
+        "track": "east",
+        "casing": "brass"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_hood_brass",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "hood": "true",
+        "track": "south",
+        "casing": "brass"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_hood_brass",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "hood": "true",
+        "track": "west",
+        "casing": "brass"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_hood_brass",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "hood": "true",
+        "track": "north",
+        "casing": "copper"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_hood_copper"
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "hood": "true",
+        "track": "east",
+        "casing": "copper"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_hood_copper",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "hood": "true",
+        "track": "south",
+        "casing": "copper"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_hood_copper",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "hood": "true",
+        "track": "west",
+        "casing": "copper"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_hood_copper",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "hood": "true",
+        "track": "north",
+        "casing": "industrial_iron"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_hood_industrial_iron"
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "hood": "true",
+        "track": "east",
+        "casing": "industrial_iron"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_hood_industrial_iron",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "hood": "true",
+        "track": "south",
+        "casing": "industrial_iron"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_hood_industrial_iron",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "hood": "true",
+        "track": "west",
+        "casing": "industrial_iron"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_hood_industrial_iron",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "hood": "false",
+        "joint": "true",
+        "track": "north",
+        "casing": "none"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_joint"
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "hood": "false",
+        "joint": "true",
+        "track": "east",
+        "casing": "none"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_joint",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "hood": "false",
+        "joint": "true",
+        "track": "south",
+        "casing": "none"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_joint",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "hood": "false",
+        "joint": "true",
+        "track": "west",
+        "casing": "none"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_joint",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "hood": "false",
+        "joint": "true",
+        "track": "north",
+        "casing": "andesite"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_joint_andesite"
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "hood": "false",
+        "joint": "true",
+        "track": "east",
+        "casing": "andesite"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_joint_andesite",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "hood": "false",
+        "joint": "true",
+        "track": "south",
+        "casing": "andesite"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_joint_andesite",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "hood": "false",
+        "joint": "true",
+        "track": "west",
+        "casing": "andesite"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_joint_andesite",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "hood": "false",
+        "joint": "true",
+        "track": "north",
+        "casing": "brass"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_joint_brass"
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "hood": "false",
+        "joint": "true",
+        "track": "east",
+        "casing": "brass"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_joint_brass",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "hood": "false",
+        "joint": "true",
+        "track": "south",
+        "casing": "brass"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_joint_brass",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "hood": "false",
+        "joint": "true",
+        "track": "west",
+        "casing": "brass"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_joint_brass",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "hood": "false",
+        "joint": "true",
+        "track": "north",
+        "casing": "copper"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_joint_copper"
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "hood": "false",
+        "joint": "true",
+        "track": "east",
+        "casing": "copper"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_joint_copper",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "hood": "false",
+        "joint": "true",
+        "track": "south",
+        "casing": "copper"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_joint_copper",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "hood": "false",
+        "joint": "true",
+        "track": "west",
+        "casing": "copper"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_joint_copper",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "hood": "false",
+        "joint": "true",
+        "track": "north",
+        "casing": "industrial_iron"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_joint_industrial_iron"
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "hood": "false",
+        "joint": "true",
+        "track": "east",
+        "casing": "industrial_iron"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_joint_industrial_iron",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "hood": "false",
+        "joint": "true",
+        "track": "south",
+        "casing": "industrial_iron"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_joint_industrial_iron",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "hood": "false",
+        "joint": "true",
+        "track": "west",
+        "casing": "industrial_iron"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_track_joint_industrial_iron",
         "y": 270
       }
     },
@@ -513,6 +1831,92 @@
       },
       "apply": {
         "model": "create_conveyor_lift:block/conveyor_lift/open/top_port_brass",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "facing": "north",
+        "casing": "copper"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_port_copper"
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "facing": "east",
+        "casing": "copper"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_port_copper",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "facing": "south",
+        "casing": "copper"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_port_copper",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "facing": "west",
+        "casing": "copper"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_port_copper",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "facing": "north",
+        "casing": "industrial_iron"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_port_industrial_iron"
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "facing": "east",
+        "casing": "industrial_iron"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_port_industrial_iron",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "facing": "south",
+        "casing": "industrial_iron"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_port_industrial_iron",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "top",
+        "facing": "west",
+        "casing": "industrial_iron"
+      },
+      "apply": {
+        "model": "create_conveyor_lift:block/conveyor_lift/open/top_port_industrial_iron",
         "y": 270
       }
     }

@@ -177,18 +177,20 @@ class Scene:
         root = f'{LIFT}{style}/'
         self.add(root + 'bottom' + tail, at, bottom, hide=hide)
         for i in range(1, height - 1):
-            glass = '_window' if style == 'closed' and (windows or [True] * height)[i - 1] else ''
-            hood = '_hood' if style == 'closed' and i == 1 else ''
-            self.add(f'{root}middle{glass}{hood}{tail}', (x, y + i, z), bottom, hide=hide)
+            panes = (windows or [True] * height) if style == 'closed' else [False] * height
+            glass = '_window' if panes[i - 1] else ''
+            end = '_hood' if i == 1 else '_joint' if panes[i - 1] != panes[i - 2] else ''
+            self.add(f'{root}middle{glass}{end}{tail}', (x, y + i, z), bottom, hide=hide)
         head = (x, y + height - 1, z)
-        self.add(f'{LIFT}open/top_track{tail}', head, bottom, hide=hide)
+        hood = '_hood' if height == 2 else ''
+        self.add(f'{LIFT}open/top_track{hood}{tail}', head, bottom, hide=hide)
         if style == 'open':
             self.add(root + 'top_port' + tail, head, top, hide=hide)
         else:
-            hood = '_hood' if height == 2 else ''
             self.add(root + 'top' + hood + tail, head, top, hide=hide)
             if hood:
-                self.add(root + 'top_hood_walls' + tail, head, bottom, hide=hide)
+                walls = 'walls' if (YAW[top] - YAW[bottom]) % 180 == 0 else 'flanks'
+                self.add(f'{root}top_hood_{walls}{tail}', head, bottom, hide=hide)
         self.curtain(at, bottom, curtains[0]).curtain(head, top, curtains[1])
         if 'bottom' in shafts:
             self.shafts(at, bottom)
@@ -322,7 +324,7 @@ def build_scenes():
     show('Block on a tray', 'Same height as items on Belts and Depots.', s, 'tray_block')
 
     topic('04   Casings', 'The geometry stays: a casing only swaps the texture, on both items.')
-    for casing, label in (('andesite', 'Andesite'), ('brass', 'Brass')):
+    for casing, label in (('andesite', 'Andesite'), ('brass', 'Brass'), ('copper', 'Copper'), ('industrial_iron', 'Industrial Iron')):
         show(f'Open · {label}', '', column('open', casing), f'open_{casing}')
         show(f'Enclosed · {label}', 'Glass below, wall above.', column('closed', casing, [True, False]), f'closed_{casing}')
         show(f'Enclosed, from behind · {label}', '', column('closed', casing, [True, False], 'south'), f'closed_{casing}_back')

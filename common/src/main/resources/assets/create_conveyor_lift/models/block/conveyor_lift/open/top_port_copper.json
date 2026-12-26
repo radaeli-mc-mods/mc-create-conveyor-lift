@@ -1,0 +1,7 @@
+{
+  "parent": "create_conveyor_lift:block/conveyor_lift/open/top_port",
+  "textures": {
+    "0": "create_conveyor_lift:block/conveyor_lift/open/copper",
+    "particle": "create:block/copper_casing"
+  }
+}

@@ -18,7 +18,7 @@ The layout follows the [Conveyor Lift from Satisfactory](https://satisfactory.wi
 
 ## Open lift
 
-A boarded column between two closed cabinets. `blockbench/tools/open_lift.py` holds its ramps, painters and geometry. Every cube sits on whole pixels.
+A boarded column between two closed cabinets. `blockbench/tools/open_lift.py` holds its ramps, painters and geometry. Every cube sits on whole pixels, except for the recess around a shaft.
 
 | Part | Height in its block (px) | Notes |
 |---|---|---|
@@ -27,7 +27,26 @@ A boarded column between two closed cabinets. `blockbench/tools/open_lift.py` ho
 | Head cabinet | 9 to 25 | Trays start to fold at 12.5 and reach 23.4. Turns with the top mouth |
 
 - The cabinets and the curtains hide the trays while they turn. A tray only shows while it rises or comes back along the column, and from below, through the opening it rises through.
-- Without a casing, the lift is andesite and wood. Andesite Casing covers the channels in wood, and Brass Casing changes the trim to brass and the wood to a darker one.
+- Without a casing, the lift is andesite and wood. A casing covers the channels and changes the trim and the infill of the whole segment:
+
+| Casing | Trim | Infill |
+|---|---|---|
+| Andesite Casing | Andesite | Wood |
+| Brass Casing | Brass | Dark wood |
+| Copper Casing | Copper | Dark grey boards |
+| Industrial Iron Block | Dark iron with a bright rivet in each corner | Cast iron plates |
+
+## Shaft openings
+
+- The side of a cabinet is set back by 0.95 px inside its frame, as in Create's Gearbox. The shaft reaches the edge of the block, so it stands out of the panel.
+- The panel shows an eight pixel octagon: an iron rim around a black hole, wide enough for the corners of a turning shaft.
+- The opening is 12 by 10 px in the base and 12 by 11 px in the head of an enclosed lift. In the head of an open lift it is 10 by 8 px, and a lug holds its lower half. The lug ends at 4 px, where the base of a lift of two blocks begins.
+
+## Connected column
+
+- The channels, the board, the shell and the glass run on from block to block without a mark. So does the slot at the back.
+- A two pixel rail closes the lower edge of a segment if the one below has another casing, or if glass meets a wall.
+- The Wrench takes a casing off first and gives it back. Only a bare segment turns its mouth or swaps its window. The window stays as it is under a casing.
 
 ## Enclosed lift
 
@@ -39,8 +58,8 @@ The open lift with a shell around its column. `blockbench/tools/closed_lift.py` 
 | Head | 0 to 25 | A cabinet as tall as its block, with boards laid across above a rail and upright ones below it |
 | Head at two blocks | 4 to 25 | The head of the open lift, with walls that close the 5 px down to the base |
 
-- A segment with a window has clear glass in front and on both sides of the carrying run, with one short glint. The wrench trades it for walls: iron plate without a casing, boards with one.
-- The channels show on the sides of the return run. The cover behind them has a slot in every segment, where the trays come back.
+- A segment with a window has clear glass in front and on both sides of the carrying run, with one short glint. The wrench trades it for walls: iron plate without a casing, the infill of the casing with one.
+- The channels show on the sides of the return run. The cover behind them has a slot along the whole column, where the trays come back.
 
 ## Shading
 
@@ -111,7 +130,33 @@ Cargo rests on the tray surface, drawn with the same offset Create uses for Belt
 
 ## Clearance
 
-The mouth of a port is as tall as a Belt tunnel, so the top head reaches about 9 px into the block above. The outline and the collision follow the cabinets, including the 4 px of the base and the 9 px of the head that reach into the block above. The shell of an enclosed lift is solid.
+The mouth of a port is as tall as a Belt tunnel, so it reaches into the block above. The head fills that block up to its top, so that Chutes, Funnels and other blocks sit flush on it. The outline and the collision follow the cabinets, including the 4 px of the base that reach into the segment above. The shell of an enclosed lift is solid.
+
+- The game only looks for a shape in the block a player aims through, so the head has a block of its own above the lift, `lift_head`. No other block fits in there, and a lift needs that block to be free.
+- The second segment carries the shape of the base cabinet and of the mouth that reach into it. A click on them goes to the bottom segment.
+
+## Items by hand
+
+A right click puts items in, or takes them out with an empty hand, only on the curtain of a mouth: 12 px wide, from 13 to 23 px above the floor of its port. Everywhere else the player places blocks as on any other block. A click with a casing or the Wrench works on the whole lift.
+
+## Items by Funnel and Chute
+
+Every block of a lift works like a segment of a Belt. It takes and gives items on any side, whichever way the lift runs, and also while it stands still.
+
+| Block | Where the item goes |
+|---|---|
+| Entry port | Into the mouth, onto the next tray |
+| Segment between the ports | Onto the tray in front of that segment, if it is free |
+| Exit port, head | Into the mouth, out with the next step |
+
+- Items that fall on the head go into the top port.
+- A Belt passes items in on any side too, except against the cargo that comes out of a mouth.
+- The curtain only swings for items that go through the mouth.
+- The head does not suffocate entities, because Packages leave the mouth right below it.
+
+## Lifts of earlier versions
+
+A lift checks its segments when it loads. It turns the tracks to the side of the bottom mouth, sets `hood` and `joint` and adds its `lift_head`. If another block stands above it, that block stays.
 
 `check_models.py` moves the trays around the whole circuit and carries cargo through it. It fails if a tray or a package touches a wall, or if two faces share a plane.
 

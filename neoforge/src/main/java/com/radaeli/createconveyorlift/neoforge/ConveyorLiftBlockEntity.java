@@ -22,13 +22,13 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.items.IItemHandler;
 
 public class ConveyorLiftBlockEntity extends KineticBlockEntity {
     private BlockPos controller;
     private int liftHeight = ConveyorLiftConfigValues.MIN_HEIGHT;
     private int index = 0;
     private ConveyorLiftInventory inventory;
+    private boolean refitted;
 
     public ConveyorLiftBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -40,7 +40,7 @@ public class ConveyorLiftBlockEntity extends KineticBlockEntity {
         super.addBehaviours(behaviours);
         behaviours.add(new DirectBeltInputBehaviour(this)
                 .onlyInsertWhen(this::canAcceptDirectBeltInput)
-                .considerOccupiedWhen(side -> isPortOccupiedForInput())
+                .considerOccupiedWhen(side -> isOccupiedForInput())
                 .setInsertionHandler(this::handleDirectBeltInsertion));
         behaviours.add(new TransportedItemStackHandlerBehaviour(this, this::applyToItemsAtSegment)
                 .withStackPlacement(this::getWorldPositionOf));
@@ -50,6 +50,10 @@ public class ConveyorLiftBlockEntity extends KineticBlockEntity {
     public void tick() {
         super.tick();
         if (isController()) {
+            if (!refitted && !level.isClientSide) {
+                refitted = true;
+                ConveyorLiftBlock.refit(level, worldPosition, liftHeight);
+            }
             getInventory().tick();
         }
     }
@@ -187,23 +191,21 @@ public class ConveyorLiftBlockEntity extends KineticBlockEntity {
         return isBottomPort() ? (speed < 0.0f) : (speed > 0.0f);
     }
 
+    /** Belts pass their cargo in on any side, except against the cargo that comes out of a mouth. */
     private boolean canAcceptDirectBeltInput(Direction movementSide) {
-        if (!isActiveInputPort()) {
+        if (getLiftMovementSpeed() == 0.0f || movementSide == Direction.UP) {
             return false;
         }
-        Direction portFacing = getPortFacing();
-        if (movementSide == portFacing.getOpposite()) {
-            return true;
-        }
-        return !isBottomPort() && movementSide == Direction.DOWN;
+        boolean throughMouth = isPort() && movementSide == getPortFacing().getOpposite();
+        return !throughMouth || isActiveInputPort();
     }
 
-    private boolean isPortOccupiedForInput() {
+    private boolean isOccupiedForInput() {
         ConveyorLiftBlockEntity ctrl = getControllerBE();
         if (ctrl == null) {
             return true;
         }
-        return !ctrl.getInventory().canInsertAtPort(isBottomPort());
+        return !ctrl.getInventory().canInsertAt(index);
     }
 
     private ItemStack handleDirectBeltInsertion(TransportedItemStack transported, Direction side, boolean simulate) {
@@ -211,39 +213,7 @@ public class ConveyorLiftBlockEntity extends KineticBlockEntity {
         if (ctrl == null || !canAcceptDirectBeltInput(side)) {
             return transported.stack;
         }
-        return ctrl.getInventory().tryInsertAtPort(isBottomPort(), transported, side, simulate);
-    }
-
-    public boolean canAcceptItemHandlerInsert() {
-        if (!isPort()) {
-            return false;
-        }
-        float speed = getLiftMovementSpeed();
-        if (speed == 0.0f) {
-            return true;
-        }
-        return isActiveInputPort();
-    }
-
-    public boolean canAllowItemHandlerExtract() {
-        if (!isPort()) {
-            return false;
-        }
-        float speed = getLiftMovementSpeed();
-        if (speed == 0.0f) {
-            return true;
-        }
-        return isActiveOutputPort();
-    }
-
-    public IItemHandler getItemHandlerForSide(Direction side) {
-        if (!isPort()) {
-            return null;
-        }
-        if (side != null && side != getPortFacing() && !(side == Direction.UP && !isBottomPort()) && !(side == Direction.DOWN && isBottomPort())) {
-            return null;
-        }
-        return new ConveyorLiftItemHandler(this, side);
+        return ctrl.getInventory().tryInsertAt(index, transported, side, simulate);
     }
 
     private void applyToItemsAtSegment(float maxDistanceFromCenter,

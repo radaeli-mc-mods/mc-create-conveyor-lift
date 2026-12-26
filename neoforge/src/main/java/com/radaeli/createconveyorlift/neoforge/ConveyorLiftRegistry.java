@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
@@ -42,6 +43,11 @@ public final class ConveyorLiftRegistry {
     public static final DeferredBlock<EnclosedConveyorLiftBlock> ENCLOSED_CONVEYOR_LIFT_BLOCK = BLOCKS.register(
             "enclosed_conveyor_lift",
             () -> new EnclosedConveyorLiftBlock(liftProperties())
+    );
+
+    public static final DeferredBlock<LiftHeadBlock> LIFT_HEAD_BLOCK = BLOCKS.register(
+            "lift_head",
+            () -> new LiftHeadBlock(headProperties())
     );
 
     public static final DeferredItem<ConveyorLiftItem> CONVEYOR_LIFT_ITEM = ITEMS.register(
@@ -106,6 +112,15 @@ public final class ConveyorLiftRegistry {
                 .noOcclusion();
     }
 
+    /** It cannot be pushed off its lift and leaves no item of its own. */
+    private static BlockBehaviour.Properties headProperties() {
+        return liftProperties().noLootTable()
+                .pushReaction(PushReaction.BLOCK)
+                // Packages leave the mouth right below it and would be crushed otherwise.
+                .isSuffocating((state, level, pos) -> false)
+                .isViewBlocking((state, level, pos) -> false);
+    }
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
@@ -120,7 +135,13 @@ public final class ConveyorLiftRegistry {
         event.registerBlockEntity(
                 Capabilities.ItemHandler.BLOCK,
                 CONVEYOR_LIFT_BE.get(),
-                ConveyorLiftBlockEntity::getItemHandlerForSide
+                ConveyorLiftItemHandler::new
+        );
+        event.registerBlock(
+                Capabilities.ItemHandler.BLOCK,
+                (level, pos, state, be, side) ->
+                        level.getBlockEntity(pos.below()) instanceof ConveyorLiftBlockEntity lift ? new ConveyorLiftItemHandler(lift, side) : null,
+                LIFT_HEAD_BLOCK.get()
         );
     }
 }

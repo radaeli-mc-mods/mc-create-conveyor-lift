@@ -28,6 +28,8 @@ public final class LiftPlatform1201 {
 
         EnclosedConveyorLiftBlock1201 enclosedBlock();
 
+        LiftHeadBlock1201 headBlock();
+
         ConveyorLiftItem1201 item();
 
         BlockEntityType<? extends ConveyorLiftBlockEntity1201> blockEntityType();

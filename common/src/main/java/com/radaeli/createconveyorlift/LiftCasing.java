@@ -3,7 +3,9 @@ package com.radaeli.createconveyorlift;
 public enum LiftCasing {
     NONE("none"),
     ANDESITE("andesite"),
-    BRASS("brass");
+    BRASS("brass"),
+    COPPER("copper"),
+    INDUSTRIAL_IRON("industrial_iron");
 
     private final String serializedName;
 

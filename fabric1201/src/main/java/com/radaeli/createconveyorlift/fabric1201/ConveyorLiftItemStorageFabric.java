@@ -24,7 +24,7 @@ public class ConveyorLiftItemStorageFabric implements Storage<ItemVariant> {
 
     @Override
     public long insert(ItemVariant resource, long maxAmount, TransactionContext transaction) {
-        if (resource.isBlank() || maxAmount <= 0 || !segment.isPort() || !segment.canAcceptExternalInsert()) {
+        if (resource.isBlank() || maxAmount <= 0) {
             return 0;
         }
         ConveyorLiftBlockEntity1201 controller = segment.getControllerBE();
@@ -36,9 +36,9 @@ public class ConveyorLiftItemStorageFabric implements Storage<ItemVariant> {
             return 0;
         }
         ItemStack stack = resource.toStack(insertCount);
-        Direction fromDir = side != null ? side.getOpposite() : segment.getPortFacing().getOpposite();
-        ItemStack simRemainder = controller.getInventory().tryInsertAtPort(
-                segment.isBottomPort(),
+        Direction fromDir = side != null ? side.getOpposite() : Direction.DOWN;
+        ItemStack simRemainder = controller.getInventory().tryInsertAt(
+                segment.getSegmentIndex(),
                 new TransportedItemStack(stack),
                 fromDir,
                 true
@@ -49,8 +49,8 @@ public class ConveyorLiftItemStorageFabric implements Storage<ItemVariant> {
         }
 
         ItemStack commitStack = resource.toStack(accepted);
-        new CommitOnlyParticipant(() -> controller.getInventory().tryInsertAtPort(
-                segment.isBottomPort(),
+        new CommitOnlyParticipant(() -> controller.getInventory().tryInsertAt(
+                segment.getSegmentIndex(),
                 new TransportedItemStack(commitStack),
                 fromDir,
                 false
@@ -60,19 +60,19 @@ public class ConveyorLiftItemStorageFabric implements Storage<ItemVariant> {
 
     @Override
     public long extract(ItemVariant resource, long maxAmount, TransactionContext transaction) {
-        if (resource.isBlank() || maxAmount <= 0 || !segment.isPort() || !segment.canAllowExternalExtract()) {
+        if (resource.isBlank() || maxAmount <= 0) {
             return 0;
         }
         ConveyorLiftBlockEntity1201 controller = segment.getControllerBE();
         if (controller == null) {
             return 0;
         }
-        ItemStack preview = controller.getInventory().extractAtPort(segment.isBottomPort(), (int) Math.min(maxAmount, 64), true);
+        ItemStack preview = controller.getInventory().extractAt(segment.getSegmentIndex(), (int) Math.min(maxAmount, 64), true);
         if (preview.isEmpty() || !resource.matches(preview)) {
             return 0;
         }
         int take = preview.getCount();
-        new CommitOnlyParticipant(() -> controller.getInventory().extractAtPort(segment.isBottomPort(), take, false))
+        new CommitOnlyParticipant(() -> controller.getInventory().extractAt(segment.getSegmentIndex(), take, false))
                 .updateSnapshots(transaction);
         return take;
     }
@@ -80,10 +80,10 @@ public class ConveyorLiftItemStorageFabric implements Storage<ItemVariant> {
     @Override
     public Iterator<StorageView<ItemVariant>> iterator() {
         ConveyorLiftBlockEntity1201 controller = segment.getControllerBE();
-        if (controller == null || !segment.isPort()) {
+        if (controller == null) {
             return Collections.emptyIterator();
         }
-        ItemStack preview = controller.getInventory().extractAtPort(segment.isBottomPort(), 64, true);
+        ItemStack preview = controller.getInventory().extractAt(segment.getSegmentIndex(), 64, true);
         if (preview.isEmpty()) {
             return Collections.emptyIterator();
         }

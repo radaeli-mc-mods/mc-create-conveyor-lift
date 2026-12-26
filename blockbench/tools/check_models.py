@@ -45,12 +45,12 @@ def lift(style, height, top):
     """Every static box of a lift whose bottom faces north. An enclosed one has a window right above its bottom."""
     parts, up = boxes(style + '/bottom'), 16 * (height - 1)
     for i in range(1, height - 1):
-        parts += boxes(style + '/middle' + ('' if style == 'open' or i > 1 else '_window_hood'), 16 * i)
-    parts += boxes('open/top_track', up)
+        parts += boxes(style + '/middle' + ('' if i > 1 else '_hood' if style == 'open' else '_window_hood'), 16 * i)
+    parts += boxes('open/top_track' + ('_hood' if height == 2 else ''), up)
     if style == 'open':
         return parts + boxes('open/top_port', up, top)
     if height == 2:
-        return parts + boxes('closed/top_hood', up, top) + boxes('closed/top_hood_walls', up)
+        return parts + boxes('closed/top_hood', up, top) + boxes('closed/top_hood_' + ('walls' if TURN[top] % 2 == 0 else 'flanks'), up)
     return parts + boxes('closed/top', up, top)
 
 
@@ -84,10 +84,10 @@ def check_format():
 
 
 def check_grid():
-    """Both lifts are drawn in whole pixels."""
+    """Both lifts are drawn in whole pixels, except for the recess around a shaft."""
     for path in (*(BLOCK / 'open').glob('*.json'), *(BLOCK / 'closed').glob('*.json')):
         for e in json.loads(path.read_text(encoding='utf-8')).get('elements', ()):
-            if any(v != int(v) for v in e['from'] + e['to']):
+            if any(v != int(v) for v in e['from'] + e['to']) and e['name'].split('_')[0] not in ('socket', 'reveal', 'hem'):
                 errors.append(f"{path.name}: {e['name']} is off the pixel grid")
 
 
@@ -96,7 +96,7 @@ def check_blockstates():
     count = 0
     for path in (ASSETS / 'blockstates').glob('*.json'):
         data = json.loads(path.read_text(encoding='utf-8'))
-        for entry in (rule['apply'] for rule in data['multipart']):
+        for entry in (rule['apply'] for rule in data['multipart']) if 'multipart' in data else data['variants'].values():
             count += 1
             if not (ASSETS / 'models' / f"{entry['model'].split(':')[1]}.json").is_file():
                 errors.append(f"{path.name}: missing model {entry['model']}")
@@ -136,9 +136,11 @@ def check_holes(label, parts):
     lo = np.floor(np.min([a for _, a, _, _ in parts], 0)).astype(int) - 1
     size = np.ceil(np.max([b for _, _, b, _ in parts], 0)).astype(int) + 1 - lo
     solid, painted = np.zeros(size, bool), {side: np.zeros(size, bool) for side in PLANE}
-    for _, a, b, sides in parts:
+    for name, a, b, sides in parts:
         a, b = np.round(a - lo).astype(int), np.round(b - lo).astype(int)
         solid[tuple(slice(p, q) for p, q in zip(a, b))] = True
+        if '_window' in name and ':cabin' in name:      # glass goes on upward, and nobody looks down on it from inside the head
+            sides = [*sides, 'up']
         for side in sides:
             axis, end = PLANE[side]
             cut = [slice(p, q) for p, q in zip(a, b)]
@@ -185,7 +187,7 @@ def check_motion(style, height, top):
     """Runs one tray around the whole circuit past the lift, its shafts and the cargo it meets."""
     static = lift(style, height, top)
     for up, facing in ((0, 'north'), (16 * (height - 1), top)):
-        for a, b in (((0, 6, 6), (1.5, 10, 10)), ((14.5, 6, 6), (16, 10, 10))):
+        for a, b in (((0, 6, 6), (1, 10, 10)), ((15, 6, 6), (16, 10, 10))):
             a, b = np.array(a, float), np.array(b, float)
             if TURN[facing] % 2:
                 a, b = a[[2, 1, 0]], b[[2, 1, 0]]

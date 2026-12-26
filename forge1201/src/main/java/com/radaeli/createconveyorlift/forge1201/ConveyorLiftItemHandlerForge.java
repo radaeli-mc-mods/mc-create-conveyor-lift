@@ -22,41 +22,23 @@ public class ConveyorLiftItemHandlerForge implements IItemHandler {
 
     @Override
     public ItemStack getStackInSlot(int slot) {
-        ConveyorLiftBlockEntity1201 controller = segment.getControllerBE();
-        if (controller == null || !segment.isPort()) {
-            return ItemStack.EMPTY;
-        }
-        return controller.getInventory().extractAtPort(segment.isBottomPort(), 64, true);
+        return extractItem(slot, 64, true);
     }
 
     @Override
     public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-        if (stack.isEmpty() || !segment.isPort()) {
-            return stack;
-        }
         ConveyorLiftBlockEntity1201 controller = segment.getControllerBE();
-        if (controller == null || !segment.canAcceptExternalInsert()) {
+        if (stack.isEmpty() || controller == null) {
             return stack;
         }
-        Direction fromDir = side != null ? side.getOpposite() : segment.getPortFacing().getOpposite();
-        return controller.getInventory().tryInsertAtPort(
-                segment.isBottomPort(),
-                new TransportedItemStack(stack.copy()),
-                fromDir,
-                simulate
-        );
+        Direction from = side != null ? side.getOpposite() : Direction.DOWN;
+        return controller.getInventory().tryInsertAt(segment.getSegmentIndex(), new TransportedItemStack(stack.copy()), from, simulate);
     }
 
     @Override
     public ItemStack extractItem(int slot, int amount, boolean simulate) {
-        if (amount <= 0 || !segment.isPort()) {
-            return ItemStack.EMPTY;
-        }
         ConveyorLiftBlockEntity1201 controller = segment.getControllerBE();
-        if (controller == null || !segment.canAllowExternalExtract()) {
-            return ItemStack.EMPTY;
-        }
-        return controller.getInventory().extractAtPort(segment.isBottomPort(), amount, simulate);
+        return controller == null ? ItemStack.EMPTY : controller.getInventory().extractAt(segment.getSegmentIndex(), amount, simulate);
     }
 
     @Override
@@ -66,6 +48,6 @@ public class ConveyorLiftItemHandlerForge implements IItemHandler {
 
     @Override
     public boolean isItemValid(int slot, ItemStack stack) {
-        return !stack.isEmpty() && segment.isPort() && segment.canAcceptExternalInsert();
+        return true;
     }
 }

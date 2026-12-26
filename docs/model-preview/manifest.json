@@ -160,6 +160,38 @@
           "name": "Enclosed, from behind · Brass",
           "profile": "horns-browser",
           "model": "../../build/model-preview/closed_brass_back.bbmodel"
+        },
+        {
+          "name": "Open · Copper",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/open_copper.bbmodel"
+        },
+        {
+          "name": "Enclosed · Copper",
+          "text": "Glass below, wall above.",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/closed_copper.bbmodel"
+        },
+        {
+          "name": "Enclosed, from behind · Copper",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/closed_copper_back.bbmodel"
+        },
+        {
+          "name": "Open · Industrial Iron",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/open_industrial_iron.bbmodel"
+        },
+        {
+          "name": "Enclosed · Industrial Iron",
+          "text": "Glass below, wall above.",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/closed_industrial_iron.bbmodel"
+        },
+        {
+          "name": "Enclosed, from behind · Industrial Iron",
+          "profile": "horns-browser",
+          "model": "../../build/model-preview/closed_industrial_iron_back.bbmodel"
         }
       ]
     },

@@ -40,7 +40,9 @@ public final class LiftBlockProperties1201 {
     public enum Casing implements StringRepresentable {
         NONE(LiftCasing.NONE),
         ANDESITE(LiftCasing.ANDESITE),
-        BRASS(LiftCasing.BRASS);
+        BRASS(LiftCasing.BRASS),
+        COPPER(LiftCasing.COPPER),
+        INDUSTRIAL_IRON(LiftCasing.INDUSTRIAL_IRON);
 
         private final LiftCasing common;
 

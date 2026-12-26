@@ -1,0 +1,7 @@
+{
+  "parent": "create_conveyor_lift:block/conveyor_lift/open/top_track_joint",
+  "textures": {
+    "0": "create_conveyor_lift:block/conveyor_lift/open/industrial_iron",
+    "particle": "create:block/industrial_iron_block"
+  }
+}

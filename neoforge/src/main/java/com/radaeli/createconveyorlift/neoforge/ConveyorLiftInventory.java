@@ -314,16 +314,71 @@ public class ConveyorLiftInventory {
         copy.prevSideOffset = 1.0f;
         copy.insertedFrom = fromSide;
         items.add(copy);
-        curtain(bottomPort).push(true);
+        if (fromSide == controller.getPortFacing(bottomPort).getOpposite()) {
+            curtain(bottomPort).push(true);
+        }
         changed();
         return ItemStack.EMPTY;
     }
 
     public ItemStack extractAtPort(boolean bottomPort, int maxAmount, boolean simulate) {
-        if (maxAmount <= 0) {
-            return ItemStack.EMPTY;
+        ItemStack extracted = extractNear(portPosition(bottomPort), 0.65f, maxAmount, simulate);
+        if (!simulate && !extracted.isEmpty()) {
+            curtain(bottomPort).push(false);
+            changed();
         }
-        TransportedItemStack candidate = findNearestWithin(portPosition(bottomPort), 0.65f);
+        return extracted;
+    }
+
+    // --- Segments. Like a Belt, each one takes and gives cargo on its own. ---
+
+    public boolean canInsertAt(int segment) {
+        if (isPort(segment)) {
+            return canInsertAtPort(segment == 0);
+        }
+        float tray = ConveyorLiftCircuit.trayAtSegment(phase, segment);
+        for (TransportedItemStack item : items) {
+            if (Math.abs(item.beltPosition - tray) < SAME_TRAY) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Puts cargo on the tray that passes a segment, or in the mouth of a port. */
+    public ItemStack tryInsertAt(int segment, TransportedItemStack incoming, Direction fromSide, boolean simulate) {
+        if (isPort(segment)) {
+            return tryInsertAtPort(segment == 0, incoming, fromSide, simulate);
+        }
+        if (!canInsertAt(segment)) {
+            return incoming.stack;
+        }
+        if (!simulate) {
+            TransportedItemStack copy = incoming.copy();
+            copy.beltPosition = ConveyorLiftCircuit.trayAtSegment(phase, segment);
+            copy.prevBeltPosition = copy.beltPosition;
+            copy.sideOffset = 0.0f;
+            copy.prevSideOffset = 0.0f;
+            copy.insertedFrom = fromSide;
+            items.add(copy);
+            changed();
+        }
+        return ItemStack.EMPTY;
+    }
+
+    public ItemStack extractAt(int segment, int maxAmount, boolean simulate) {
+        if (isPort(segment)) {
+            return extractAtPort(segment == 0, maxAmount, simulate);
+        }
+        return extractNear(segment + ConveyorLiftConfigValues.PORT_ENTRY_OFFSET, 0.5f, maxAmount, simulate);
+    }
+
+    private boolean isPort(int segment) {
+        return segment == 0 || segment == height() - 1;
+    }
+
+    private ItemStack extractNear(float position, float reach, int maxAmount, boolean simulate) {
+        TransportedItemStack candidate = maxAmount <= 0 ? null : findNearestWithin(position, reach);
         if (candidate == null || candidate.stack.isEmpty()) {
             return ItemStack.EMPTY;
         }
@@ -334,7 +389,6 @@ public class ConveyorLiftInventory {
             if (candidate.stack.isEmpty()) {
                 items.remove(candidate);
             }
-            curtain(bottomPort).push(false);
             changed();
         }
         return extracted;

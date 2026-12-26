@@ -28,6 +28,9 @@ O **Create: Conveyor Lift** traz o conceito do Conveyor Lift do *Satisfactory* p
   - **2º clique**: constrói o multibloco vertical completo; `Shift + clique` no ar cancela a âncora.
 - **Altura**: mínima de `2` blocos e máxima padrão de `32` blocos (configurável).
 - **Custo em Survival**: **idêntico ao Mechanical Belt original — 1 item de Conveyor Lift por elevador inteiro**, independentemente da altura. Quebrar ou desmontar devolve 1 item de Conveyor Lift, todos os casings aplicados e todos os itens que estavam sendo transportados.
+- **Inserir e retirar à mão**: clique direito só na cortina da boca. Nas laterais, atrás e abaixo da boca, o clique coloca blocos normalmente.
+- **Espaço acima**: o cabeçote ocupa também o bloco acima do topo, que precisa estar livre.
+- **Funnels e Chutes**: todo bloco do lift aceita e entrega itens por qualquer lado, como um segmento de Belt, em qualquer sentido e também parado. Itens que caem no topo entram pela porta de cima.
 
 ### 2.2 Rotação independente das bocas e Wrench
 - As extremidades `BOTTOM` e `TOP` armazenam `FACING` horizontal de forma independente (`0°`, `90°`, `180°`, `270°`).
@@ -38,7 +41,7 @@ O **Create: Conveyor Lift** traz o conceito do Conveyor Lift do *Satisfactory* p
 
 ### 2.3 Tier único e Casings
 - **Tier único**: exatamente como o *Mechanical Belt*, não há múltiplos tiers de velocidade — a vazão escala unicamente com RPM.
-- **Casings cosméticos**: clique direito com **Andesite Casing** ou **Brass Casing** reveste o segmento/coluna mantendo tanto o modo exposto quanto o fechado; clicar novamente com o mesmo casing retorna ao visual padrão.
+- **Casings cosméticos**: clique direito com **Andesite Casing**, **Brass Casing**, **Copper Casing** ou **Industrial Iron Block** reveste o segmento/coluna mantendo tanto o modo exposto quanto o fechado; clicar novamente com o mesmo casing retorna ao visual padrão. A **Wrench** também remove: em um segmento com casing, o primeiro clique tira e devolve o casing; só o seguinte gira a boca ou alterna a janela.
 
 ### 2.4 Cinética (RPM / SU) e sentido
 - **Eixos (Shafts)**: disponíveis nas duas laterais horizontais perpendiculares à boca tanto na base (`BOTTOM`) quanto no topo (`TOP`), idêntico às polias do Mechanical Belt.

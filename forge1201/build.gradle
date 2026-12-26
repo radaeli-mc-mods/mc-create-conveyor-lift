@@ -179,9 +179,9 @@ tasks.matching { it.name == 'runGameTestServer' }.configureEach {
             throw new GradleException("Forge GameTest server did not write ${latestLog}")
         }
         def text = latestLog.getText('UTF-8')
-        if (!text.contains('All 15 required tests passed')) {
-            throw new GradleException("Forge GameTests did not pass all 15 tests; inspect ${latestLog}")
+        if (!text.contains('All 19 required tests passed')) {
+            throw new GradleException("Forge GameTests did not pass all 19 tests; inspect ${latestLog}")
         }
-        logger.lifecycle('Verified 15 Create: Conveyor Lift Forge GameTests')
+        logger.lifecycle('Verified 19 Create: Conveyor Lift Forge GameTests')
     }
 }
