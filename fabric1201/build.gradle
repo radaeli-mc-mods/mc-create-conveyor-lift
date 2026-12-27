@@ -256,6 +256,7 @@ tasks.register('verifyArtifact') {
         new ZipFile(remapped.get().archiveFile.get().asFile).withCloseable { zip ->
             def required = [
                 'fabric.mod.json',
+                'LICENSE',
                 'assets/create_conveyor_lift/lang/en_us.json',
                 'assets/create_conveyor_lift/lang/pt_br.json',
                 'assets/create_conveyor_lift/blockstates/conveyor_lift.json',

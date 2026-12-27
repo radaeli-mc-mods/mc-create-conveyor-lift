@@ -157,7 +157,7 @@ A Wooden or Metal Bracket goes on any segment between the ports with a right cli
 
 ## Items by Funnel and Chute
 
-Every block of a lift works like a segment of a Belt. It takes and gives items on any side, whichever way the lift runs, and also while it stands still.
+Every block of a lift takes and gives items on any side through Funnels and Chutes, whichever way the lift runs, and also while it stands still.
 
 | Block | Where the item goes |
 |---|---|
@@ -165,8 +165,8 @@ Every block of a lift works like a segment of a Belt. It takes and gives items o
 | Segment between the ports | Onto the tray in front of that segment, if it is free |
 | Exit port, head | Into the mouth, out with the next step |
 
-- Items that fall on the head go into the top port.
-- A Belt passes items in on any side too, except against the cargo that comes out of a mouth.
+- Direct input, as from a Belt, Depot or another lift, only goes through the mouth of the entry port. The sides, the back and the segments between the ports refuse it, and a Belt that ends there holds its items.
+- Items that fall on the head stay on top of it.
 - The curtain only swings for items that go through the mouth.
 - The head does not suffocate entities, because Packages leave the mouth right below it.
 

@@ -339,7 +339,7 @@ public final class ConveyorLiftGameTests {
         });
     }
 
-    /** Like a Belt, every segment takes and gives items on any side, whichever way the lift runs. */
+    /** Funnels and Chutes reach every segment on any side. Belts and falling items only get in through the entry mouth. */
     private static void funnelsAndChutes(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         ConveyorLiftBlock block = ConveyorLiftRegistry.CONVEYOR_LIFT_BLOCK.get();
@@ -385,7 +385,7 @@ public final class ConveyorLiftGameTests {
             assertFeeds(helper, ends, ends.below(), "a Funnel below the bottom");
             assertFeeds(helper, mouths, mouths.above(2).south(), "a Funnel on the top mouth");
             assertFeeds(helper, mouths, mouths.east(), "a Funnel beside the bottom mouth");
-            // A Funnel that pulls takes cargo off a segment between the ports, and an item that falls on the head goes in
+            // A Funnel that pulls takes cargo off a segment between the ports, and an item that falls on the head stays out
             assertFeeds(helper, ends, ends.above().west(), "a Funnel beside a middle segment");
             level.setBlockAndUpdate(ends.above().east(), AllBlocks.ANDESITE_FUNNEL.getDefaultState()
                     .setValue(FunnelBlock.FACING, Direction.EAST).setValue(FunnelBlock.EXTRACTING, true));
@@ -396,9 +396,11 @@ public final class ConveyorLiftGameTests {
             for (int i = 0; i < 4; i++) {
                 assertFeeds(helper, up, up.above(i).west(), "a Funnel beside segment " + i);
             }
+            assertDirectInput(helper, up, 4, 0, Direction.SOUTH);
             ((ChuteBlockEntity) level.getBlockEntity(up.above(5))).setItem(new ItemStack(Items.REDSTONE, 2));
 
             assertTrue(helper, ((ConveyorLiftBlockEntity) level.getBlockEntity(running)).getLiftMovementSpeed() < 0.0f, "This lift should run down");
+            assertDirectInput(helper, running, 3, 2, Direction.NORTH);
             ((ChuteBlockEntity) level.getBlockEntity(chutes.above(4))).setItem(new ItemStack(Items.IRON_INGOT, 2));
             ((ChuteBlockEntity) level.getBlockEntity(chutes.below())).setItem(new ItemStack(Items.GOLD_INGOT, 2));
             ((ChuteBlockEntity) level.getBlockEntity(running.above(4))).setItem(new ItemStack(Items.DIAMOND, 2));
@@ -406,8 +408,10 @@ public final class ConveyorLiftGameTests {
         helper.runAfterDelay(200, () -> {
             assertTrue(helper, countDropped(level, up, Items.COAL) == 4, "All cargo of the Funnels leaves at the top, got " + countDropped(level, up, Items.COAL));
             assertTrue(helper, countDropped(level, up, Items.REDSTONE) == 2, "So does what the Chute drops on the exit port");
-            assertTrue(helper, ((ConveyorLiftBlockEntity) level.getBlockEntity(mouths)).getInventory().getItems().stream()
-                    .anyMatch(i -> i.stack.is(Items.EMERALD) || i.beltPosition > 2.0f), "The top port holds cargo");
+            List<TransportedItemStack> held = ((ConveyorLiftBlockEntity) level.getBlockEntity(mouths)).getInventory().getItems();
+            assertTrue(helper, held.stream().anyMatch(i -> i.beltPosition > 2.0f), "The top port holds cargo");
+            assertTrue(helper, held.stream().noneMatch(i -> i.stack.is(Items.EMERALD)) && countDropped(level, mouths, Items.EMERALD) == 1,
+                    "An item that falls on the head stays out of the lift");
             assertTrue(helper, countDropped(level, ends, Items.COAL) >= 1, "The pulling Funnel takes cargo off the lift");
             List<TransportedItemStack> items = ((ConveyorLiftBlockEntity) level.getBlockEntity(chutes)).getInventory().getItems();
             assertTrue(helper, items.stream().anyMatch(i -> i.stack.is(Items.IRON_INGOT) && i.beltPosition > 2.0f), "The Chute above feeds the top port");
@@ -430,6 +434,21 @@ public final class ConveyorLiftGameTests {
         int before = inventory.getItems().size();
         FunnelBlock.tryInsert(level, funnel, new ItemStack(Items.COAL), false);
         assertTrue(helper, inventory.getItems().size() == before + 1, "The lift takes items from " + name);
+    }
+
+    /** Only the entry port takes direct input, and only from cargo that moves into its mouth. */
+    private static void assertDirectInput(GameTestHelper helper, BlockPos bottom, int height, int entry, Direction intoMouth) {
+        for (int i = 0; i < height; i++) {
+            DirectBeltInputBehaviour input = BlockEntityBehaviour.get(helper.getLevel(), bottom.above(i), DirectBeltInputBehaviour.TYPE);
+            for (Direction movement : Direction.values()) {
+                boolean expected = i == entry && movement == intoMouth;
+                assertTrue(helper, input.canInsertFromSide(movement) == expected, "Wrong direct input at segment " + i + " for cargo moving " + movement);
+                if (!expected) {
+                    ItemStack rest = input.handleInsertion(new TransportedItemStack(new ItemStack(Items.STICK)), movement, false);
+                    assertTrue(helper, rest.getCount() == 1, "Segment " + i + " must hand back cargo moving " + movement);
+                }
+            }
+        }
     }
 
     private static int countDropped(ServerLevel level, BlockPos bottom, net.minecraft.world.item.Item item) {

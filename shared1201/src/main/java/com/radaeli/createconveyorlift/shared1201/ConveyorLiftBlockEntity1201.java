@@ -193,13 +193,9 @@ public class ConveyorLiftBlockEntity1201 extends KineticBlockEntity {
         return isBottomPort() ? (speed < 0.0f) : (speed > 0.0f);
     }
 
-    /** Belts pass their cargo in on any side, except against the cargo that comes out of a mouth. */
+    /** Direct input, as from a Belt, only goes through the mouth of the entry port. Funnels and Chutes use the item handler. */
     private boolean canAcceptDirectBeltInput(Direction movementSide) {
-        if (getLiftMovementSpeed() == 0.0f || movementSide == Direction.UP) {
-            return false;
-        }
-        boolean throughMouth = isPort() && movementSide == getPortFacing().getOpposite();
-        return !throughMouth || isActiveInputPort();
+        return isActiveInputPort() && movementSide == getPortFacing().getOpposite();
     }
 
     private boolean isOccupiedForInput() {

@@ -214,7 +214,7 @@ O verificador de modelos também achou, com altura 2 e o topo virado, um plano d
 | Barra atrás do eixo, vista só de baixo | A borda inferior da parede do cabeçote cruzava o vão recuado | A borda existe só fora do vão |
 | Clique direito inseria itens de qualquer lado | Qualquer ponto da base ou do topo aceitava o item | Só a cortina da boca insere ou retira. O resto coloca blocos |
 | Bloco colocado por dentro do cabeçote | O cabeçote terminava no meio do bloco de cima, que estava vazio para o jogo | O cabeçote ocupa o bloco de cima inteiro. Um bloco sem item, `lift_head`, repassa casing, Wrench e quebra ao lift |
-| Chute e Funnel não alimentavam o lift | Só a boca e a ponta da coluna aceitavam itens, e só no sentido da porta | Todo bloco do lift aceita e entrega itens por qualquer lado, como um Belt |
+| Chute e Funnel não alimentavam o lift | Só a boca e a ponta da coluna aceitavam itens, e só no sentido da porta | Todo bloco do lift aceita e entrega itens por qualquer lado via Funnel e Chute. Belt direto só pela boca de entrada |
 
 O bloco acima do topo agora precisa estar livre para colocar um lift. Com o topo na grade de 16 px, Chutes, Funnels e outros blocos encaixam direto nele. A moldura ganhou um travessão na altura da verga da boca, que dá a volta no cabeçote.
 

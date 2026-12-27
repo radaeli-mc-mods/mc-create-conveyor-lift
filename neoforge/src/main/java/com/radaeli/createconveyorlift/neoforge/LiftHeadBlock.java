@@ -2,16 +2,12 @@ package com.radaeli.createconveyorlift.neoforge;
 
 import com.simibubi.create.api.schematic.requirement.SpecialBlockItemRequirement;
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
-import com.simibubi.create.content.kinetics.belt.transport.TransportedItemStack;
 import com.simibubi.create.content.schematics.requirement.ItemRequirement;
-import com.simibubi.create.foundation.item.ItemHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
@@ -79,24 +75,6 @@ public class LiftHeadBlock extends Block implements IWrenchable, SpecialBlockIte
     @Override
     protected float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) {
         return 1.0f;
-    }
-
-    /** What falls on the head goes into the top mouth, like on a Belt. */
-    @Override
-    public void updateEntityAfterFallOn(BlockGetter getter, Entity entity) {
-        super.updateEntityAfterFallOn(getter, entity);
-        Level level = entity.level();
-        ItemStack stack = level.isClientSide || !entity.isAlive() ? ItemStack.EMPTY : ItemHelper.fromItemEntity(entity);
-        BlockPos head = BlockPos.containing(entity.getX(), entity.getY() - 0.2, entity.getZ());
-        if (stack.isEmpty() || !(level.getBlockEntity(head.below()) instanceof ConveyorLiftBlockEntity lift)) {
-            return;
-        }
-        ItemStack rest = lift.getInventory().tryInsertAt(lift.getSegmentIndex(), new TransportedItemStack(stack.copy()), Direction.DOWN, false);
-        if (rest.isEmpty()) {
-            entity.discard();
-        } else if (entity instanceof ItemEntity item) {
-            item.setItem(rest);
-        }
     }
 
     @Override

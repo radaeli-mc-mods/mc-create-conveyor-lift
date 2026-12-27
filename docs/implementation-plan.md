@@ -30,7 +30,7 @@ O **Create: Conveyor Lift** traz o conceito do Conveyor Lift do *Satisfactory* p
 - **Custo em Survival**: **idêntico ao Mechanical Belt original — 1 item de Conveyor Lift por elevador inteiro**, independentemente da altura. Quebrar ou desmontar devolve 1 item de Conveyor Lift, todos os casings aplicados e todos os itens que estavam sendo transportados.
 - **Inserir e retirar à mão**: clique direito só na cortina da boca. Nas laterais, atrás e abaixo da boca, o clique coloca blocos normalmente.
 - **Espaço acima**: o cabeçote ocupa também o bloco acima do topo, que precisa estar livre.
-- **Funnels e Chutes**: todo bloco do lift aceita e entrega itens por qualquer lado, como um segmento de Belt, em qualquer sentido e também parado. Itens que caem no topo entram pela porta de cima.
+- **Funnels e Chutes**: todo bloco do lift aceita e entrega itens por qualquer lado através deles, em qualquer sentido e também parado. A entrada direta (Belt, Depot, outro lift) só acontece pela boca da porta de entrada; laterais, traseira e segmentos do meio recusam, e itens que caem no topo ficam em cima dele.
 
 ### 2.2 Rotação independente das bocas e Wrench
 - As extremidades `BOTTOM` e `TOP` armazenam `FACING` horizontal de forma independente (`0°`, `90°`, `180°`, `270°`).

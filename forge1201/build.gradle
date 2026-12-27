@@ -142,6 +142,7 @@ tasks.register('verifyArtifact') {
         try {
             def required = [
                 'META-INF/mods.toml',
+                'LICENSE',
                 'pack.mcmeta',
                 'assets/create_conveyor_lift/lang/en_us.json',
                 'assets/create_conveyor_lift/lang/pt_br.json',

@@ -22,6 +22,6 @@
     "java": ">=17",
     "fabricloader": ">=${loader_version}",
     "fabric-api": ">=${api_version}",
-    "create": "${create_version}"
+    "create": ">=${create_version}"
   }
 }
