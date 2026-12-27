@@ -1,4 +1,4 @@
-<p align="center" style="text-align: center;"><img src="https://raw.githubusercontent.com/radaeli-mc-mods/mc-create-conveyor-lift/main/docs/gallery/gifs/hero.gif" alt="Two Conveyor Lifts and two Belts carrying gold bars around a closed loop" width="960"></p>
+<p align="center" style="text-align: center;"><img src="https://raw.githubusercontent.com/radaeli-mc-mods/mc-create-conveyor-lift/main/docs/gallery/gifs/hero.gif" alt="Two Conveyor Lifts and two Belts carrying gold blocks around a closed loop" width="960"></p>
 
 <p align="center" style="text-align: center;">An addon for <b>Create</b></p>
 
